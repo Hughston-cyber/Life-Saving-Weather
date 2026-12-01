@@ -7,6 +7,7 @@ interface ForecastResponse {
     precipitation_probability_max?: unknown
     precipitation_sum?: unknown
     wind_speed_10m_max?: unknown
+    uv_index_max?: unknown
   }
 }
 interface Context { request: Request }
@@ -31,7 +32,7 @@ export async function onRequest({request}: Context): Promise<Response> {
     const url=new URL('https://api.open-meteo.com/v1/forecast')
     url.search=new URLSearchParams({
       latitude:'-37.88', longitude:'144.98',
-      daily:['weather_code','temperature_2m_max','temperature_2m_min','precipitation_probability_max','precipitation_sum','wind_speed_10m_max'].join(','),
+      daily:['weather_code','temperature_2m_max','temperature_2m_min','precipitation_probability_max','precipitation_sum','wind_speed_10m_max','uv_index_max'].join(','),
       timezone:'Australia/Melbourne', forecast_days:'7'
     }).toString()
     const upstream=await fetch(url.toString(),{headers:{Accept:'application/json'},cf:{cacheTtl:1800,cacheEverything:true}} as RequestInit)
@@ -46,7 +47,8 @@ export async function onRequest({request}: Context): Promise<Response> {
       minC:numberAt(d.temperature_2m_min,i),
       precipitationProbabilityPercent:numberAt(d.precipitation_probability_max,i),
       precipitationMm:numberAt(d.precipitation_sum,i),
-      windMaxKmh:numberAt(d.wind_speed_10m_max,i)
+      windMaxKmh:numberAt(d.wind_speed_10m_max,i),
+      maxUV:numberAt(d.uv_index_max,i)
     }))
     return json({location:'Elwood, Victoria',sourceName:'Open-Meteo',sourceUrl:'https://open-meteo.com/',updatedAt:new Date().toISOString(),qualityNote:'Seven-day forecast from a weather model for a grid point near Elwood Beach. It is not a beach-station observation or an official warning.',days})
   } catch { return json({error:'Unable to retrieve the forecast.'},503) }
