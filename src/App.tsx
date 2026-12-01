@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, type WeatherResult } from './services/weather'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, weatherCodeLabel, type WeatherResult, type ForecastResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Warnings' | 'AI assistant'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -17,14 +17,14 @@ function App() {
   const [asked, setAsked] = useState(false)
   const [search, setSearch] = useState('')
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
-  const [weatherLoading, setWeatherLoading] = useState(false)
+  const [weatherLoading, setWeatherLoading] = useState(false)\n  const [forecast, setForecast] = useState<ForecastResult>({ status: 'unavailable', message: 'Forecast has not loaded yet.' })
   const refreshWeather = useCallback(async () => {
     setWeatherLoading(true)
     const result = await loadWeatherSummary()
     setWeather(result)
     setWeatherLoading(false)
   }, [])
-  useEffect(() => { void refreshWeather() }, [refreshWeather])
+  useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast) }, [refreshWeather])
   const live = weather.status === 'connected' ? weather.data : null
   const title = section === 'Overview' ? 'Coastal overview' : section
 
@@ -51,7 +51,7 @@ function App() {
             <Metric icon={<Waves size={19}/>} label="WIND GUSTS" value={formatReading(live?.windGustKmh)} unit="km/h" note={live ? "Modelled current wind gusts" : "Awaiting model data"} tone="teal"/>
           </div>
           <div className="dashboard-grid">
-            <section className="panel forecast-panel"><div className="panel-heading"><div><h3>Weather outlook</h3><p>Elwood Beach · {live?.stationName ?? "Forecast feed not connected"}</p></div><Cloud size={20}/></div><div className="forecast-empty"><div className="weather-art"><Cloud size={38}/></div>{live?.forecastSummary ? <><strong>{live.forecastSummary}</strong><span>Forecast updated {live.forecastUpdatedAt ? formatUpdatedAt(live.forecastUpdatedAt) : "time unavailable"}</span></> : <><strong>Forecast data not available</strong><span>Forecast data is not connected yet. Current readings are model estimates, not station observations.</span></>}</div><div className="panel-footer"><span>{live ? `Source: ${live.sourceName}` : "Source: Open-Meteo"}</span><span className="muted-tag">{live ? "CONNECTED" : "NOT CONNECTED"}</span></div></section>
+            <section className="panel forecast-panel"><div className="panel-heading"><div><h3>7-day weather outlook</h3><p>Elwood Beach · Model grid point</p></div><Cloud size={20}/></div>{forecast.status === 'connected' ? <><div className="forecast-days">{forecast.days.map((day, index) => <div className="forecast-day" key={day.date}><div className="forecast-date">{index === 0 ? 'Today' : new Date(day.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'short',timeZone:'Australia/Melbourne'})}<small>{new Date(day.date + 'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:'Australia/Melbourne'})}</small></div><div className="forecast-condition">{weatherCodeLabel(day.weatherCode)}</div><div className="forecast-rain">{day.precipitationProbabilityPercent === null ? '—' : day.precipitationProbabilityPercent + '%'}<small>Rain chance</small></div><div className="forecast-temp"><strong>{formatReading(day.maxC)}°</strong><span>{formatReading(day.minC)}°</span></div></div>)}</div><p className="forecast-disclaimer">{forecast.qualityNote}</p></> : <div className="forecast-empty"><div className="weather-art"><Cloud size={38}/></div><strong>Forecast unavailable</strong><span>{forecast.message}</span></div>}<div className="panel-footer"><span>Source: {forecast.status === 'connected' ? forecast.sourceName : 'Open-Meteo'}</span><span className="muted-tag">{forecast.status === 'connected' ? 'CONNECTED' : 'NO DATA'}</span></div></section>
             <section className="panel water-panel"><div className="panel-heading"><div><h3>Beach water quality</h3><p>EPA Victoria beach report</p></div><FlaskConical size={20}/></div><div className="water-status"><div className="water-icon"><Droplets size={25}/></div><div><strong>Awaiting EPA report</strong><span>No current rating loaded</span></div></div><div className="quality-note"><AlertTriangle size={16}/><span>Check EPA Victoria's official beach report before swimming. This prototype cannot assess water safety.</span></div><div className="panel-footer"><span>Source: EPA Victoria</span><span className="muted-tag">NOT CONNECTED</span></div></section>
             <section className="panel rainfall-panel"><div className="panel-heading"><div><h3>Rainfall monitoring</h3><p>Recent rainfall and radar</p></div><CloudDrizzle size={20}/></div><div className="chart-placeholder"><div className="chart-gridlines"><span>30 mm</span><span>20 mm</span><span>10 mm</span><span>0 mm</span></div><div className="chart-empty"><CloudRain size={25}/><span>Rainfall chart will appear when data is connected</span></div></div><div className="panel-footer"><span>Source: Open-Meteo</span><span className="muted-tag">NO DATA</span></div></section>
             <section className="panel beach-panel"><div className="panel-heading"><div><h3>Beach conditions</h3><p>Coastal observations</p></div><Waves size={20}/></div><div className="condition-list"><Condition icon={<Wind/>} label="Wind & gusts" value="Awaiting data"/><Condition icon={<Waves/>} label="Swell & surf" value="Awaiting data"/><Condition icon={<Gauge/>} label="Tide level" value="Awaiting data"/><Condition icon={<ArrowUpRight/>} label="UV index" value="Awaiting data"/></div><div className="panel-footer"><span>BeachSafe / relevant official sources</span><span className="muted-tag">NOT CONNECTED</span></div></section>
