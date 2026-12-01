@@ -64,6 +64,42 @@ function App() {
             <p className="epa-disclaimer">EPA forecasts assess stormwater-related water quality risks. They do not cover every beach hazard, including sick or dead wildlife. Always follow lifeguard instructions, beach signs and other official alerts.</p>
             <div className="panel-footer"><span>Source: Environment Protection Authority Victoria</span><a href="https://www.epa.vic.gov.au/how-we-monitor-water-quality" target="_blank" rel="noreferrer">How EPA monitors water <ExternalLink size={12}/></a></div>
           </section>
+        </section> : section === 'Beach conditions' ? <section className="beach-conditions-page">
+          <section className="panel beach-conditions-hero">
+            <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD BEACH · PORT PHILLIP BAY</span><h3>Beach conditions overview</h3><p>Weather model readings alongside official beach information</p></div><Waves size={22}/></div>
+            <div className="beach-live-strip"><span className={live ? 'beach-data-dot connected' : 'beach-data-dot'}/><div><strong>{live ? 'WEATHER MODEL CONNECTED' : 'WEATHER DATA UNAVAILABLE'}</strong><small>{live ? `Updated/model time: ${formatUpdatedAt(live.observedAt)} · ${live.sourceName}` : 'Current wind and weather readings are not available.'}</small></div></div>
+            <div className="beach-metrics">
+              <div><Wind size={18}/><span>WIND SPEED</span><strong>{live ? `${formatReading(live.windSpeedKmh)} km/h` : '—'}</strong><small>{live?.windDirection ? live.windDirection : 'Direction unavailable'}</small></div>
+              <div><Activity size={18}/><span>WIND GUSTS</span><strong>{live ? `${formatReading(live.windGustKmh)} km/h` : '—'}</strong><small>Modelled gust estimate</small></div>
+              <div><Cloud size={18}/><span>AIR TEMPERATURE</span><strong>{live ? `${formatReading(live.temperatureC)}°C` : '—'}</strong><small>Modelled air temperature</small></div>
+              <div><Droplets size={18}/><span>RAIN · CURRENT HOUR</span><strong>{live ? `${formatReading(live.precipitationMm, 1)} mm` : '—'}</strong><small>Modelled precipitation</small></div>
+            </div>
+            <p className="beach-data-note">These are weather-model estimates, not measurements taken at the water's edge. Wind and conditions can vary along the beach.</p>
+          </section>
+          <div className="beach-conditions-grid">
+            <section className="panel beach-official-panel">
+              <div className="panel-heading"><div><h3>Official beach status</h3><p>Patrol information, beach hazards and hazard rating</p></div><ShieldAlert size={20}/></div>
+              <div className="beach-official-status"><div className="beach-official-icon"><ShieldAlert size={23}/></div><div><strong>Check BeachSafe before entering the water</strong><span>Use the live Elwood Beach page for current patrol information, flags, hazards and the general hazard rating.</span></div></div>
+              <a className="beach-primary-link" href="https://beachsafe.org.au/beach/vic/port-phillip/elwood/elwood" target="_blank" rel="noreferrer">Open Elwood Beach on BeachSafe <ExternalLink size={15}/></a>
+              <p className="beach-small-note">Patrol hours and flags can change. Confirm the red and yellow flags are operating when you arrive. Swim only in the patrolled area between the flags and follow lifesaver instructions.</p>
+            </section>
+            <section className="panel beach-marine-panel">
+              <div className="panel-heading"><div><h3>Marine conditions</h3><p>Wave, swell and tide information</p></div><Waves size={20}/></div>
+              <div className="beach-unavailable-list">
+                <div><Waves size={16}/><span>Swell height and direction</span><strong>Not connected</strong></div>
+                <div><Gauge size={16}/><span>Tide height and trend</span><strong>Not connected</strong></div>
+                <div><Activity size={16}/><span>UV index</span><strong>Not connected</strong></div>
+              </div>
+              <p className="beach-small-note">We won't estimate surf, tide or UV values and present them as live observations. These fields can be connected to suitable data sources in a later step.</p>
+            </section>
+          </div>
+          <section className="panel beach-hazards-panel">
+            <div className="panel-heading"><div><h3>Elwood beach hazards</h3><p>General hazards identified in the official BeachSafe beach profile</p></div><AlertTriangle size={20}/></div>
+            <div className="beach-hazard-cards"><div><Waves size={19}/><strong>Topographic rips</strong><span>Sandbanks and channels can create changing water movement.</span></div><div><Wind size={19}/><strong>Winds</strong><span>Wind direction and strength can affect surface conditions and activities on the water.</span></div></div>
+            <div className="beach-safety-footer"><strong>Important:</strong> This is general beach information, not a live hazard report or a declaration that the beach is safe. Conditions change. Check the flags, signs, BeachSafe and local lifesavers before entering the water.
+              <div className="beach-source-links"><a href="https://lsv.com.au/" target="_blank" rel="noreferrer">Life Saving Victoria <ExternalLink size={12}/></a><a href="https://www.police.vic.gov.au/beach-and-waterways-safety" target="_blank" rel="noreferrer">Victorian beach safety advice <ExternalLink size={12}/></a></div>
+            </div>
+          </section>
         </section> : section === 'AI assistant' ? <section className="assistant-panel"><div className="assistant-intro"><div className="assistant-icon"><Bot size={27}/></div><div><span className="eyebrow">COASTAL INTELLIGENCE</span><h2>Ask Life Saving Weather</h2><p>Your coastal conditions assistant. Live data access will be enabled in a later development stage.</p></div></div><div className="chat-placeholder"><div className="bot-message"><Bot size={18}/><p>Hi! I can help explain weather forecasts, rainfall, EPA water quality reports and beach conditions once the official data sources are connected.</p></div>{asked && <div className="user-message">{question}</div>}</div><form className="ask-form" onSubmit={e=>{e.preventDefault();if(question.trim())setAsked(true)}}><input value={question} onChange={e=>{setQuestion(e.target.value);setAsked(false)}} placeholder="Ask about Elwood's coastal conditions..."/><button type="submit"><MessageCircle size={17}/> Send</button></form><small className="disclaimer">AI responses will be informational and will not replace official warnings or lifeguard instructions.</small></section>: section === 'Warnings' ? <section className="panel official-warnings-panel">
           <div className="panel-heading"><div><h3>Victorian weather warnings</h3><p>Latest available information from the Bureau of Meteorology</p></div><ShieldAlert size={20}/></div>
           <div className="warning-toolbar"><span className={warnings.status === 'connected' ? 'warning-feed-status connected' : 'warning-feed-status'}>{warnings.status === 'connected' ? 'FEED CONNECTED' : 'FEED UNAVAILABLE'}</span><button className="outline-button" onClick={() => void refreshWarnings()} disabled={warningsLoading}><RefreshCw size={14} className={warningsLoading ? 'spinning' : ''}/>{warningsLoading ? 'Checking' : 'Refresh warnings'}</button></div>
