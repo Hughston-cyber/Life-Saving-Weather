@@ -109,3 +109,53 @@ export function formatUpdatedAt(value: string): string {
     timeZone: 'Australia/Melbourne',
   })
 }
+
+
+export type ForecastDay = {
+  date: string
+  weatherCode: number | null
+  maxC: number | null
+  minC: number | null
+  precipitationProbabilityPercent: number | null
+  precipitationMm: number | null
+  windMaxKmh: number | null
+}
+export type ForecastResult =
+  | { status: 'connected'; days: ForecastDay[]; updatedAt: string; sourceName: string; qualityNote: string }
+  | { status: 'unavailable'; message: string }
+
+export async function loadWeatherForecast(): Promise<ForecastResult> {
+  try {
+    const response = await fetch('/api/weather/forecast', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    if (!response.ok) return { status: 'unavailable', message: `Forecast service returned HTTP ${response.status}.` }
+    const value: unknown = await response.json()
+    if (!value || typeof value !== 'object') return { status: 'unavailable', message: 'Forecast data had an unexpected format.' }
+    const data = value as Record<string, unknown>
+    if (!Array.isArray(data.days) || typeof data.updatedAt !== 'string' || typeof data.sourceName !== 'string' || typeof data.qualityNote !== 'string') {
+      return { status: 'unavailable', message: 'Forecast data had an unexpected format.' }
+    }
+    const days = data.days.filter((day): day is ForecastDay => {
+      if (!day || typeof day !== 'object') return false
+      const d = day as Record<string, unknown>
+      return typeof d.date === 'string'
+        && ['weatherCode','maxC','minC','precipitationProbabilityPercent','precipitationMm','windMaxKmh'].every(key => d[key] === null || (typeof d[key] === 'number' && Number.isFinite(d[key])))
+    })
+    if (!days.length) return { status: 'unavailable', message: 'No daily forecast is available.' }
+    return { status: 'connected', days, updatedAt: data.updatedAt, sourceName: data.sourceName, qualityNote: data.qualityNote }
+  } catch {
+    return { status: 'unavailable', message: 'Could not connect to the forecast service.' }
+  }
+}
+
+export function weatherCodeLabel(code: number | null): string {
+  if (code === null) return 'Conditions unavailable'
+  if (code === 0) return 'Clear'
+  if ([1,2].includes(code)) return 'Partly cloudy'
+  if (code === 3) return 'Overcast'
+  if ([45,48].includes(code)) return 'Fog'
+  if ([51,53,55,56,57].includes(code)) return 'Drizzle'
+  if ([61,63,65,66,67,80,81,82].includes(code)) return 'Rain'
+  if ([71,73,75,77,85,86].includes(code)) return 'Snow or hail'
+  if ([95,96,99].includes(code)) return 'Thunderstorms'
+  return 'Variable conditions'
+}
