@@ -832,3 +832,50 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .footer{border-color:rgba(255,218,0,.16)}
 /* Keep operational state colours distinct from the brand palette. */
 .status-pulse,.live-dot{background:#55d6a5;box-shadow:0 0 0 4px rgba(85,214,165,.12)}
+
+
+/* V4 — Elwood Beach patrol operations dashboard */
+.patrol-command{
+  position:relative;overflow:hidden;margin:0 0 13px;padding:21px 23px;
+  border:1px solid rgba(255,218,0,.3);border-left:5px solid #d7282f;border-radius:5px;
+  background:linear-gradient(112deg,rgba(215,40,47,.18),rgba(12,32,48,.98) 43%,rgba(17,43,61,.98));
+}
+.patrol-command:after{
+  content:"";position:absolute;right:-58px;top:-125px;width:300px;height:300px;
+  border:1px solid rgba(255,218,0,.16);border-radius:50%;
+  box-shadow:0 0 0 24px rgba(255,218,0,.025),0 0 0 55px rgba(255,218,0,.018);
+  pointer-events:none
+}
+.patrol-command-top,.patrol-command-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.patrol-command-brand{display:flex;align-items:center;gap:13px}
+.patrol-flag-mark{display:grid;place-items:center;width:47px;height:47px;border:1px solid #ffda00;border-radius:5px;background:#d7282f;color:#fff}
+.patrol-command-brand div,.patrol-command-date,.patrol-schedule-block{display:flex;flex-direction:column;gap:3px}
+.patrol-command-brand span,.patrol-command-date span,.patrol-kicker{font-size:8px;font-weight:800;letter-spacing:1.8px;color:#ffda00}
+.patrol-command-brand strong{font:800 18px/1.1 Manrope,sans-serif;letter-spacing:.7px;color:#fff}
+.patrol-command-date{text-align:right}
+.patrol-command-date strong{font-size:12px;color:#fff}
+.patrol-command-date small,.patrol-schedule-block small{font-size:9px;color:#a9bac4}
+.patrol-command-bottom{justify-content:flex-start;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,218,0,.18)}
+.patrol-schedule-block{min-width:225px}
+.patrol-schedule-block>strong{font:800 25px/1.1 Manrope,sans-serif;color:#fff}
+.patrol-command-note{display:flex;align-items:center;gap:10px;max-width:520px;padding:10px 13px;border:1px solid rgba(255,218,0,.2);border-radius:4px;background:rgba(7,21,34,.55);color:#ffda00}
+.patrol-command-note span{font-size:9px;line-height:1.55;color:#c5d1d8}
+.patrol-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 21px}
+.patrol-quick-actions button{display:flex;align-items:center;gap:9px;min-width:0;padding:12px 13px;border:1px solid rgba(255,218,0,.2);border-radius:4px;background:#0c2030;color:#ffda00;text-align:left}
+.patrol-quick-actions button:hover{border-color:#ffda00;background:#142d40}
+.patrol-quick-actions button span{flex:1;color:#f7f8f6;font-size:9px;font-weight:700}
+@media(max-width:650px){
+ .patrol-command{padding:16px}
+ .patrol-command-top{align-items:flex-start}
+ .patrol-command-brand strong{font-size:14px}
+ .patrol-command-date strong{font-size:10px}
+ .patrol-command-bottom{align-items:flex-start;flex-direction:column;gap:13px}
+ .patrol-schedule-block{min-width:0}
+ .patrol-schedule-block>strong{font-size:22px}
+ .patrol-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .patrol-quick-actions button{padding:11px 9px}
+}
+@media(max-width:390px){
+ .patrol-command-top{flex-direction:column}
+ .patrol-command-date{text-align:left}
+}
