@@ -16,14 +16,33 @@ A coastal weather and environmental monitoring platform initially focused on Elw
 
 - React + TypeScript + Vite
 - Responsive Progressive Web App
-- Capacitor for iOS and Android packaging
-- Cloudflare Workers for server-side integrations
-- Supabase for accounts and saved preferences
+- Capacitor planned for iOS and Android packaging
+- Cloudflare Workers planned for server-side integrations
+- Supabase planned for accounts and saved preferences
+
+## Weather data integration
+
+The dashboard now has a typed weather-service adapter. It requests a normalised summary from:
+
+`GET /api/weather/summary`
+
+The response contract is documented in [docs/weather-data-integration.md](docs/weather-data-integration.md). The frontend deliberately shows no readings until this endpoint returns validated data. A refresh control retries the request and the dashboard displays the source and observation timestamp when connected.
+
+**The live endpoint is not deployed yet.** The adapter is the application-side foundation, not a live BOM connection.
 
 ## Data integrity and safety
 
-The interface must distinguish live observations, forecasts, official warnings, historical records and demonstration content. It must show source attribution and update times. The AI assistant must not independently declare a beach safe for swimming.
+The interface must distinguish live observations, forecasts, official warnings, historical records and demonstration content. It must show source attribution and update times. The AI assistant must not independently declare a beach safe for swimming or override official warnings, EPA advice, BeachSafe information or lifeguard instructions.
+
+BOM anonymous data feeds have usage restrictions. Before redistributing BOM data through a public-facing app, confirm the applicable licence or registered-user arrangements with the Bureau. Do not put private credentials in frontend code or commit them to GitHub.
 
 ## Development status
 
-Initial project setup. External data integrations are not yet connected.
+- [x] Initial React + TypeScript dashboard
+- [x] Typed weather summary adapter and validation
+- [x] Empty-state handling, manual refresh and source timestamp display
+- [ ] Approved BOM data source and server-side endpoint
+- [ ] Forecast, rainfall, radar and warning integrations
+- [ ] EPA Victoria and BeachSafe integrations
+- [ ] AI assistant backend
+- [ ] Mobile packaging and notifications
