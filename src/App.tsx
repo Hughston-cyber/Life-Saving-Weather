@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, type WeatherResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Warnings' | 'AI assistant'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -15,6 +16,16 @@ function App() {
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState(false)
   const [search, setSearch] = useState('')
+  const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
+  const [weatherLoading, setWeatherLoading] = useState(false)
+  const refreshWeather = useCallback(async () => {
+    setWeatherLoading(true)
+    const result = await loadWeatherSummary()
+    setWeather(result)
+    setWeatherLoading(false)
+  }, [])
+  useEffect(() => { void refreshWeather() }, [refreshWeather])
+  const live = weather.status === 'connected' ? weather.data : null
   const title = section === 'Overview' ? 'Coastal overview' : section
 
   return <div className="app-shell">
@@ -30,17 +41,17 @@ function App() {
       <header className="topbar"><div className="top-left"><button className="menu-button" onClick={() => setMobileNav(true)} aria-label="Open menu"><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{title}</strong></div></div><div className="top-actions"><div className="search-box"><Search size={16}/><input placeholder="Search locations..." value={search} onChange={e=>setSearch(e.target.value)}/><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Alerts" onClick={()=>setSection('Warnings')}><AlertTriangle size={18}/><i/></button><div className="avatar">LS</div></div></header>
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> COASTAL MONITORING <span className="eyebrow-divider">/</span> PORT PHILLIP BAY</div><h1>{title}</h1><p>Weather, water and coastal intelligence for Elwood Beach.</p></div><div className="heading-date"><span>MONITORING LOCATION</span><strong><MapPin size={15}/> Elwood Beach, VIC</strong><small>Victoria, Australia</small></div></div>
-        <div className="demo-banner"><AlertTriangle size={17}/><div><strong>Prototype preview</strong><span>Live data connections are not configured yet. All sample readings below are illustrative and must not be used for beach or patrol decisions.</span></div></div>
+        <div className={live ? "data-banner connected" : "demo-banner"}>{live ? <Activity size={17}/> : <AlertTriangle size={17}/>}<div><strong>{live ? "Weather feed connected" : "Weather feed not connected"}</strong><span>{live ? `Source: ${live.sourceName} · Observed ${formatUpdatedAt(live.observedAt)}. Check the source for official updates.` : `${weather.message} No readings are invented or estimated. Official warnings and lifeguard instructions always take priority.`}</span></div><button className="refresh-button" onClick={() => void refreshWeather()} disabled={weatherLoading}><RefreshCw size={14} className={weatherLoading ? "spinning" : ""}/>{weatherLoading ? "Checking" : "Refresh"}</button></div>
         {section === 'AI assistant' ? <section className="assistant-panel"><div className="assistant-intro"><div className="assistant-icon"><Bot size={27}/></div><div><span className="eyebrow">COASTAL INTELLIGENCE</span><h2>Ask Life Saving Weather</h2><p>Your coastal conditions assistant. Live data access will be enabled in a later development stage.</p></div></div><div className="chat-placeholder"><div className="bot-message"><Bot size={18}/><p>Hi! I can help explain weather forecasts, rainfall, EPA water quality reports and beach conditions once the official data sources are connected.</p></div>{asked && <div className="user-message">{question}</div>}</div><form className="ask-form" onSubmit={e=>{e.preventDefault();if(question.trim())setAsked(true)}}><input value={question} onChange={e=>{setQuestion(e.target.value);setAsked(false)}} placeholder="Ask about Elwood's coastal conditions..."/><button type="submit"><MessageCircle size={17}/> Send</button></form><small className="disclaimer">AI responses will be informational and will not replace official warnings or lifeguard instructions.</small></section> : <>
-          <section className="section-head"><div><h2>Conditions snapshot</h2><p>Illustrative interface values · not live observations</p></div><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></section>
+          <section className="section-head"><div><h2>Conditions snapshot</h2><p>{live ? `Latest observations · ${live.stationName}` : "Live observations will appear when the secure feed is configured"}</p></div><div className="section-actions"><a className="outline-button" href="https://www.bom.gov.au/catalogue/data-feeds.shtml" target="_blank" rel="noreferrer">BOM data services <ExternalLink size={13}/></a><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></div></section>
           <div className="metrics-grid">
-            <Metric icon={<Cloud size={19}/>} label="AIR TEMPERATURE" value="—" unit="°C" note="Awaiting BOM connection" tone="blue"/>
-            <Metric icon={<Droplets size={19}/>} label="RAINFALL · 24 HRS" value="—" unit="mm" note="Awaiting rainfall data" tone="cyan"/>
-            <Metric icon={<Wind size={19}/>} label="WIND SPEED" value="—" unit="km/h" note="Awaiting wind observations" tone="purple"/>
-            <Metric icon={<Waves size={19}/>} label="WATER TEMPERATURE" value="—" unit="°C" note="Source data unavailable" tone="teal"/>
+            <Metric icon={<Cloud size={19}/>} label="AIR TEMPERATURE" value={formatReading(live?.temperatureC)} unit="°C" note={live ? `Observed ${formatUpdatedAt(live.observedAt)}` : "Awaiting approved BOM feed"} tone="blue"/>
+            <Metric icon={<Droplets size={19}/>} label="RAINFALL · 24 HRS" value={formatReading(live?.rainfall24hMm, 1)} unit="mm" note={live ? "From connected weather source" : "Awaiting rainfall data"} tone="cyan"/>
+            <Metric icon={<Wind size={19}/>} label="WIND SPEED" value={formatReading(live?.windSpeedKmh)} unit="km/h" note={live?.windDirection ? `Direction ${live.windDirection}` : "Awaiting wind observations"} tone="purple"/>
+            <Metric icon={<Waves size={19}/>} label="WIND GUSTS" value={formatReading(live?.windGustKmh)} unit="km/h" note={live ? "Connected observation" : "Awaiting wind observations"} tone="teal"/>
           </div>
           <div className="dashboard-grid">
-            <section className="panel forecast-panel"><div className="panel-heading"><div><h3>Weather outlook</h3><p>Elwood Beach · forecast feed not connected</p></div><Cloud size={20}/></div><div className="forecast-empty"><div className="weather-art"><Cloud size={38}/></div><strong>Forecast data coming soon</strong><span>BOM forecast and observation integration is planned for the next milestone.</span></div><div className="panel-footer"><span>Source planned: Bureau of Meteorology</span><span className="muted-tag">NOT CONNECTED</span></div></section>
+            <section className="panel forecast-panel"><div className="panel-heading"><div><h3>Weather outlook</h3><p>Elwood Beach · {live?.stationName ?? "BOM forecast feed not connected"}</p></div><Cloud size={20}/></div><div className="forecast-empty"><div className="weather-art"><Cloud size={38}/></div>{live?.forecastSummary ? <><strong>{live.forecastSummary}</strong><span>Forecast updated {live.forecastUpdatedAt ? formatUpdatedAt(live.forecastUpdatedAt) : "time unavailable"}</span></> : <><strong>Forecast data not available</strong><span>The secure forecast service has not been configured. No forecast is being guessed.</span></>}</div><div className="panel-footer"><span>{live ? `Source: ${live.sourceName}` : "Source: Bureau of Meteorology"}</span><span className="muted-tag">{live ? "CONNECTED" : "NOT CONNECTED"}</span></div></section>
             <section className="panel water-panel"><div className="panel-heading"><div><h3>Beach water quality</h3><p>EPA Victoria beach report</p></div><FlaskConical size={20}/></div><div className="water-status"><div className="water-icon"><Droplets size={25}/></div><div><strong>Awaiting EPA report</strong><span>No current rating loaded</span></div></div><div className="quality-note"><AlertTriangle size={16}/><span>Check EPA Victoria's official beach report before swimming. This prototype cannot assess water safety.</span></div><div className="panel-footer"><span>Source: EPA Victoria</span><span className="muted-tag">NOT CONNECTED</span></div></section>
             <section className="panel rainfall-panel"><div className="panel-heading"><div><h3>Rainfall monitoring</h3><p>Recent rainfall and radar</p></div><CloudDrizzle size={20}/></div><div className="chart-placeholder"><div className="chart-gridlines"><span>30 mm</span><span>20 mm</span><span>10 mm</span><span>0 mm</span></div><div className="chart-empty"><CloudRain size={25}/><span>Rainfall chart will appear when data is connected</span></div></div><div className="panel-footer"><span>Source planned: BOM</span><span className="muted-tag">NO DATA</span></div></section>
             <section className="panel beach-panel"><div className="panel-heading"><div><h3>Beach conditions</h3><p>Coastal observations</p></div><Waves size={20}/></div><div className="condition-list"><Condition icon={<Wind/>} label="Wind & gusts" value="Awaiting data"/><Condition icon={<Waves/>} label="Swell & surf" value="Awaiting data"/><Condition icon={<Gauge/>} label="Tide level" value="Awaiting data"/><Condition icon={<ArrowUpRight/>} label="UV index" value="Awaiting data"/></div><div className="panel-footer"><span>BeachSafe / relevant official sources</span><span className="muted-tag">NOT CONNECTED</span></div></section>
@@ -53,5 +64,5 @@ function App() {
   </div>
 }
 function Metric({icon,label,value,unit,note,tone}:{icon:ReactNode;label:string;value:string;unit:string;note:string;tone:string}) {return <div className="metric-card"><div className="metric-top"><span className={'metric-icon '+tone}>{icon}</span><span>{label}</span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-note">{note}</div></div>}
-function Condition({icon,label,value}:{icon:React.ReactNode;label:string;value:string}) {return <div className="condition-row"><span className="condition-icon">{icon}</span><span>{label}</span><strong>{value}</strong></div>}
+function Condition({icon,label,value}:{icon:ReactNode;label:string;value:string}) {return <div className="condition-row"><span className="condition-icon">{icon}</span><span>{label}</span><strong>{value}</strong></div>}
 export default App
