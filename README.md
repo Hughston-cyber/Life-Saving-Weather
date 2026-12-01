@@ -1,58 +1,56 @@
 # Life Saving Weather
 
-A club-use coastal weather and environmental monitoring platform for Elwood Beach and Port Phillip Bay.
+A coastal weather and environmental awareness dashboard for Elwood Beach and Port Phillip Bay.
 
 ## Current development
 
 - React + TypeScript + Vite dashboard
-- BOM observation adapter for Moorabbin Airport
-- Club-only API endpoint protected by Cloudflare Access JWT validation
-- Source timestamps, freshness checks and observation quality notes
+- Cloudflare Worker serving the static app and a same-origin weather endpoint
+- Open-Meteo current model data for a fixed Elwood Beach reference point
+- Source attribution, model timestamps, freshness checks and data-quality notes
 - No fabricated readings when data is missing or stale
 
-## BOM observation integration
+## Weather data integration
 
-The Cloudflare Pages Function at `functions/api/weather/summary.ts` retrieves the official BOM 72-hour station JSON product for Moorabbin Airport and normalises the latest observation.
+The endpoint `GET /api/weather/summary` retrieves current model output from Open-Meteo for a reference point near Elwood Beach (latitude -37.88, longitude 144.98).
 
-The station is inland and is **not an Elwood Beach weather sensor**. Its readings are useful regional context only. The station product notes that automated observations are not normally quality controlled. The dashboard labels the station and displays that limitation.
+**These are model estimates, not direct observations from a weather station.** The dashboard must keep that distinction clear. Wind, temperature and precipitation can differ from actual beach conditions. Precipitation is for the current model hour, not rainfall since 9 am or a rolling 24-hour total.
 
-The rainfall field is **rainfall since 9 am**, not a rolling 24-hour total. Forecasts, radar and official warnings are not yet connected by this endpoint.
+The endpoint rejects model timestamps outside its freshness window and returns an unavailable response rather than inventing readings. Responses are cached to reduce upstream requests.
 
-## Club access and licensing
+### Licence and attribution
 
-The app is intended for use within Elwood Life Saving Club only. BOM's anonymous feed terms allow use within an organisation but do not allow supplying the data to people outside that organisation or commercial use. Keep the app and its data behind a Cloudflare Access application restricted to authorised club members. Do not publish the API response, screenshots of raw feeds, or repackaged observations publicly.
+The free Open-Meteo API is limited to non-commercial use. Open-Meteo's API data is provided under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. The dashboard links to Open-Meteo wherever its data is displayed.
 
-A club administrator should confirm the club's intended use and configure Cloudflare Access. The API verifies the Cloudflare Access JWT; it does not rely on a browser-shared password or secret.
+This setup is intended for non-commercial community / club use without advertising or subscriptions. If the project becomes commercial, includes advertising or paid access, or is used for promotional activity, stop using the free API until the appropriate Open-Meteo commercial plan or permission is arranged. Follow the current terms:
+- [Open-Meteo terms](https://open-meteo.com/en/terms)
+- [Open-Meteo data licence](https://open-meteo.com/en/license)
+- [Open-Meteo API documentation](https://open-meteo.com/en/docs)
 
-## Cloudflare Pages setup
+No credit card or API key is required for the free non-commercial API.
 
-1. Create a Cloudflare Pages project connected to this GitHub repository.
-2. Set build command to `npm run build` and output directory to `dist`.
-3. Configure a Cloudflare Access self-hosted application covering the entire Pages hostname, with an allow policy limited to approved club members.
-4. In Pages environment variables, set:
-   - `CF_ACCESS_TEAM_DOMAIN`: your Cloudflare Access team domain, without `https://`.
-   - `CF_ACCESS_AUD`: the Access application's audience tag.
-5. Deploy Pages. The `functions/api/weather/summary.ts` file is deployed as `/api/weather/summary`.
-6. Test while signed in as an authorised club member and confirm an unauthorised session receives HTTP 401.
+## Cloudflare deployment
 
-Do not expose the API endpoint publicly. The Access application should protect the whole site, not only the API route.
+The Cloudflare Worker serves the built Vite application from `dist` and forwards `/api/weather/summary` to the Worker-side handler in `functions/api/weather/summary.ts`.
 
-## Data sources
+No Cloudflare Access team, Access application, JWT, or weather API secret is required for this Open-Meteo integration. The API endpoint only returns the limited weather summary used by the dashboard.
 
-- [BOM Moorabbin Airport observations](https://www.bom.gov.au/products/IDV60901/IDV60901.94870.shtml)
-- [BOM station JSON product](https://www.bom.gov.au/fwo/IDV60901/IDV60901.94870.json)
-- [BOM anonymous FTP service guide](https://www.bom.gov.au/catalogue/Bureau_of_Meteorology_Anonymous_FTP_Service_user_guide.pdf)
-- [BOM weather data services](https://www.bom.gov.au/catalogue/data-feeds.shtml)
+Build command: `npm run build`
 
-## Planned next integrations
+Deploy command: `npx wrangler deploy`
 
-- BOM forecasts, rainfall and warnings
-- BOM radar imagery with source attribution
+## Other planned integrations
+
+- Official BOM forecasts, radar and warnings, subject to the appropriate data-use permissions
 - EPA Victoria beach water-quality reports
 - BeachSafe / Life Saving Victoria beach information
 - AI assistant grounded in official, timestamped data
 - Club notifications and historical records
 
+Do not republish BOM anonymous-feed data through a public endpoint. BOM's anonymous FTP terms permit use within an organisation but prohibit supplying the material to other people or commercial use unless the appropriate registered-user or licensing arrangement applies. See:
+- [BOM anonymous FTP products and copyright terms](https://www.bom.gov.au/catalogue/anon-ftp.shtml)
+- [BOM copyright](https://www.bom.gov.au/copyright)
+
 ## Safety and data integrity
 
-This platform is an information aid, not an operational authority. It must never independently declare a beach safe for swimming or replace BOM warnings, EPA advice, BeachSafe information, club procedures or lifeguard instructions. All data must show its source, station, observation/issue time and freshness. Stale or unavailable data must be shown as unavailable.
+This platform is an information aid, not an operational authority. It must never independently declare a beach safe for swimming or replace BOM warnings, EPA advice, BeachSafe information, club procedures or lifeguard instructions. All data must show its source, model/station type, timestamp and freshness. Stale or unavailable data must be shown as unavailable.
