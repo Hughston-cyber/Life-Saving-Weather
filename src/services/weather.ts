@@ -10,6 +10,7 @@ export type WeatherSummary = {
   precipitationMm: number | null
   humidityPercent: number | null
   pressureHpa: number | null
+  uvIndex?: number | null
   forecastSummary: string | null
   forecastUpdatedAt: string | null
   sourceName: string
@@ -47,6 +48,7 @@ function isWeatherSummary(value: unknown): value is WeatherSummary {
     && isNullableNumber(item.precipitationMm)
     && isNullableNumber(item.humidityPercent)
     && isNullableNumber(item.pressureHpa)
+    && (item.uvIndex === undefined || isNullableNumber(item.uvIndex))
     && isNullableString(item.forecastSummary)
     && isNullableString(item.forecastUpdatedAt)
     && typeof item.sourceName === 'string'
@@ -187,4 +189,47 @@ export async function loadVictorianWarnings(): Promise<WarningsResult> {
   } catch {
     return { status: 'unavailable', message: 'Could not connect to the Victorian warnings feed.' }
   }
+}
+
+export type MarineConditions = {
+  location: string
+  modelTime: string
+  waveHeightM: number | null
+  waveDirectionDeg: number | null
+  wavePeriodS: number | null
+  swellHeightM: number | null
+  swellDirectionDeg: number | null
+  swellPeriodS: number | null
+  seaLevelMslM: number | null
+  seaSurfaceTempC: number | null
+  sourceName: string
+  sourceUrl: string
+  qualityNote: string
+}
+export type MarineResult =
+  | { status: 'connected'; data: MarineConditions }
+  | { status: 'unavailable'; message: string }
+
+export async function loadMarineConditions(): Promise<MarineResult> {
+  try {
+    const response = await fetch('/api/marine/conditions', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    if (!response.ok) return { status: 'unavailable', message: `Marine service returned HTTP ${response.status}.` }
+    const value: unknown = await response.json()
+    if (!value || typeof value !== 'object') return { status: 'unavailable', message: 'Marine data had an unexpected format.' }
+    const data = value as Record<string, unknown>
+    const numberKeys = ['waveHeightM','waveDirectionDeg','wavePeriodS','swellHeightM','swellDirectionDeg','swellPeriodS','seaLevelMslM','seaSurfaceTempC']
+    if (typeof data.location !== 'string' || typeof data.modelTime !== 'string' || typeof data.sourceName !== 'string' || typeof data.sourceUrl !== 'string' || typeof data.qualityNote !== 'string'
+      || !numberKeys.every(key => data[key] === null || (typeof data[key] === 'number' && Number.isFinite(data[key])))) {
+      return { status: 'unavailable', message: 'Marine data had an unexpected format.' }
+    }
+    return { status: 'connected', data: data as unknown as MarineConditions }
+  } catch {
+    return { status: 'unavailable', message: 'Could not connect to the marine forecast service.' }
+  }
+}
+
+export function compassFromDegrees(degrees: number | null): string {
+  if (degrees === null || !Number.isFinite(degrees)) return '—'
+  const directions = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+  return directions[Math.round(degrees / 22.5) % 16]
 }
