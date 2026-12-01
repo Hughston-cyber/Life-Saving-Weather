@@ -8,11 +8,11 @@ interface OpenMeteoCurrent {
   wind_direction_10m?: unknown
   relative_humidity_2m?: unknown
   surface_pressure?: unknown
-  uv_index?: unknown
 }
 
 interface OpenMeteoResponse {
   current?: OpenMeteoCurrent
+  hourly?: { time?: unknown; uv_index?: unknown }
 }
 
 interface PagesContext {
@@ -59,6 +59,7 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
     url.search = new URLSearchParams({
       latitude: '-37.88',
       longitude: '144.98',
+      hourly: 'uv_index',
       current: [
         'temperature_2m',
         'relative_humidity_2m',
@@ -68,7 +69,6 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
         'wind_direction_10m',
         'wind_gusts_10m',
         'surface_pressure',
-        'uv_index',
       ].join(','),
       timezone: 'GMT',
       forecast_days: '1',
@@ -95,6 +95,21 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
       return json({ error: 'The latest model update is outside the freshness window.' }, 503)
     }
 
+    const hourlyTimes = payload.hourly?.time
+    const hourlyUv = payload.hourly?.uv_index
+    let uvIndex: number | null = null
+    if (Array.isArray(hourlyTimes) && Array.isArray(hourlyUv)) {
+      let bestIndex = -1
+      let bestDifference = Number.POSITIVE_INFINITY
+      for (let i = 0; i < hourlyTimes.length; i++) {
+        const time = timestampUtc(hourlyTimes[i])
+        if (!time) continue
+        const difference = Math.abs(new Date(time).getTime() - new Date(observedAt).getTime())
+        if (difference < bestDifference) { bestDifference = difference; bestIndex = i }
+      }
+      if (bestIndex >= 0 && bestDifference <= 90 * 60 * 1000) uvIndex = numeric(hourlyUv[bestIndex])
+    }
+
     const summary = {
       location: 'Elwood, Victoria',
       stationName: 'Elwood Beach (model grid point)',
@@ -107,7 +122,7 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
       precipitationMm: numeric(current.precipitation),
       humidityPercent: numeric(current.relative_humidity_2m),
       pressureHpa: numeric(current.surface_pressure),
-      uvIndex: numeric(current.uv_index),
+      uvIndex,
       forecastSummary: null,
       forecastUpdatedAt: null,
       sourceName: 'Open-Meteo',
