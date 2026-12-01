@@ -21,6 +21,7 @@ function json(data: unknown, status = 200): Response {
 }
 function numberAt(values: unknown, index: number): number | null {
   if (!Array.isArray(values)) return null
+  if (values[index] === null || values[index] === undefined || values[index] === '') return null
   const n = Number(values[index])
   return Number.isFinite(n) ? n : null
 }
