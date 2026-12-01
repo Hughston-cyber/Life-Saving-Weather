@@ -340,3 +340,66 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* V1 page-specific layouts */
+.weather-page,.settings-page{display:grid;gap:15px}
+.weather-page .metrics-grid{margin-bottom:0}
+.weather-page .forecast-panel{width:100%}
+.settings-intro,.settings-sources{padding:22px}
+.settings-summary-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:22px
+}
+.settings-summary-grid>div{
+  display:grid;gap:7px;padding:15px;border:1px solid var(--lsw-border);
+  border-radius:11px;background:rgba(9,27,41,.65)
+}
+.settings-summary-grid span,.marine-summary-grid span{
+  font-size:8px;letter-spacing:1px;color:#82a0ae;font-weight:700
+}
+.settings-summary-grid strong{font-size:12px;color:#e5f0f3}
+.settings-summary-grid small{font-size:9px;color:#8199a7;line-height:1.5}
+.settings-source-list{display:grid;margin-top:16px}
+.settings-source-list a{
+  display:flex;align-items:center;justify-content:space-between;gap:15px;
+  padding:14px 4px;border-bottom:1px solid var(--lsw-border);
+  color:#dce9ee;text-decoration:none
+}
+.settings-source-list a:last-child{border-bottom:0}
+.settings-source-list a:hover{color:#a9f0e1}
+.settings-source-list a span,.settings-source-list a strong{
+  display:flex;align-items:center;gap:9px;font-size:10px
+}
+.settings-source-list a span svg{color:#75cbbb}
+.settings-source-list a strong{font-weight:600;color:#91dccc;white-space:nowrap}
+.settings-disclaimer{font-size:9px;line-height:1.7;color:#8ca3af;margin:0;padding:0 2px}
+.marine-summary-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 15px
+}
+.marine-summary-grid>div{
+  display:grid;gap:7px;padding:13px;border-radius:10px;
+  border:1px solid var(--lsw-border);background:rgba(8,27,41,.7)
+}
+.marine-summary-grid strong{font:700 21px Manrope,sans-serif;color:#e8f3f4}
+.text-action{
+  display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;
+  color:#83d9c9;font-size:9px;padding:3px 0;white-space:nowrap
+}
+.text-action:hover{color:#c0fff2}
+.radar-summary-art{
+  min-height:145px;margin:17px 0 15px;border:1px solid var(--lsw-border);
+  border-radius:12px;background:
+    radial-gradient(ellipse at 50% 60%,rgba(41,139,139,.23),transparent 55%),
+    linear-gradient(145deg,#102d3d,#0a1b29);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#83d9ca
+}
+.radar-summary-art span{font-size:11px;font-weight:700;color:#e2eff0}
+.radar-summary-art small{font-size:8px;color:#8aa4b1}
+.status-pulse-warning{background:#e9b76d;box-shadow:0 0 0 4px rgba(233,183,109,.12)}
+@media(max-width:700px){
+  .settings-summary-grid{grid-template-columns:1fr}
+  .settings-intro,.settings-sources{padding:16px}
+  .settings-source-list a{align-items:flex-start;flex-direction:column;gap:7px}
+  .marine-summary-grid{gap:8px}
+  .marine-summary-grid>div{padding:11px}
+}
