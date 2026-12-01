@@ -765,3 +765,70 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* V3 — Surf lifesaving identity: patrol red, patrol yellow and deep ocean navy */
+:root{
+  --lsw-bg:#071522;
+  --lsw-surface:#0c2030;
+  --lsw-surface-raised:#112b3d;
+  --lsw-surface-soft:#173449;
+  --lsw-border:rgba(255,218,0,.16);
+  --lsw-border-strong:rgba(255,218,0,.30);
+  --lsw-text:#f7f8f6;
+  --lsw-muted:#a9bac4;
+  --lsw-subtle:#78909e;
+  --lsw-teal:#ffda00;
+  --lsw-teal-deep:#d7282f;
+  --lsw-amber:#ffda00;
+  --lsw-red:#ff5961;
+  --v2-ink:#061522;
+  --v2-deep:#091c2b;
+  --v2-panel:#0d2638;
+  --v2-panel-hi:#143449;
+  --v2-line:rgba(255,218,0,.17);
+  --v2-white:#fffdf4;
+  --v2-muted:#a9bac4;
+  --v2-aqua:#ffda00;
+  --v2-lime:#ffda00;
+  --v2-orange:#e43b43;
+  accent-color:#ffda00;
+}
+body,.app-shell{background:#071522}
+.sidebar,.topbar{background:#091c2b;border-color:rgba(255,218,0,.17)}
+.brand-mark{background:#d7282f;color:#fff;border:1px solid #ffda00;border-radius:8px}
+.brand span,.location-switch,.location-switch>svg,.eyebrow,.heading-date strong svg{color:#ffda00}
+.location-switch{background:#102b3e;border-color:rgba(255,218,0,.28)}
+.nav-item.active{background:rgba(215,40,47,.20);color:#ffdf36;box-shadow:inset 3px 0 #ffda00}
+.nav-item:hover{background:rgba(255,218,0,.09);color:#fff}
+.nav-dot{background:#ffda00}
+.status-card{background:#102c31;border-color:#286052}
+.page-heading:before{background:linear-gradient(110deg,rgba(215,40,47,.22),rgba(255,218,0,.08),transparent 70%)}
+.page-heading:after{border-color:rgba(255,218,0,.16)}
+.outline-button,.search-box{border-color:rgba(255,218,0,.25)}
+.outline-button:hover{border-color:#ffda00;color:#ffdf36}
+.metric-icon.blue,.metric-icon.cyan,.metric-icon.purple,.metric-icon.teal{background:rgba(255,218,0,.10);color:#ffda00}
+.panel-heading,.condition-icon,.assistant-icon,.water-icon,.weather-art{color:#ffda00}
+.alert-symbol{background:rgba(215,40,47,.20);color:#ffda00}
+.alert-strip button,.warning-item a,.official-links a,.radar-info a,.radar-attribution a{color:#ffda00}
+.data-banner.connected{border-color:#286052;background:#102d2d}
+.data-banner.connected strong{color:#a5eedb}
+.data-banner.connected .refresh-button{border-color:#376c61;background:#173b37;color:#a8e9d9}
+.refresh-button{border-color:rgba(255,218,0,.35);background:rgba(215,40,47,.16);color:#ffdf36}
+.ask-form button,.radar-playback .radar-play-button,.radar-open-card a,.patrol-create-button,.epa-primary-link,.epa-card-button,.beach-primary-link{
+  background:#d7282f!important;border:1px solid #ffda00!important;color:#fff!important
+}
+.ask-form button:hover,.radar-playback .radar-play-button:hover,.radar-open-card a:hover,.patrol-create-button:hover,.epa-primary-link:hover,.epa-card-button:hover,.beach-primary-link:hover{
+  background:#b91f28!important
+}
+.assistant-icon{background:rgba(215,40,47,.20);color:#ffda00}
+.user-message{background:#6f2029;color:#fff}
+.warning-feed-status{color:#ffdf36;background:rgba(215,40,47,.18)}
+.warning-feed-status.connected{color:#a5eedb;background:#153b36}
+.radar-timeline{accent-color:#ffda00}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #ffda00;outline-offset:3px
+}
+.footer{border-color:rgba(255,218,0,.16)}
+/* Keep operational state colours distinct from the brand palette. */
+.status-pulse,.live-dot{background:#55d6a5;box-shadow:0 0 0 4px rgba(85,214,165,.12)}
