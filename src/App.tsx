@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
@@ -12,6 +12,8 @@ const nav: {label: Section; icon: typeof Cloud}[] = [
 
 function App() {
   const [section, setSection] = useState<Section>('Overview')
+  const [localNow, setLocalNow] = useState(() => new Date())
+  useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 60000); return () => window.clearInterval(timer) }, [])
   const [mobileNav, setMobileNav] = useState(false)
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState(false)
@@ -154,6 +156,22 @@ function App() {
           <RadarViewer />
           <p className="radar-disclaimer">Radar imagery: recent observed precipitation · not a forecast.</p>
         </section> : <>
+          <section className="patrol-command">
+            <div className="patrol-command-top">
+              <div className="patrol-command-brand"><span className="patrol-flag-mark"><Flag size={23}/></span><div><span>ELWOOD BEACH</span><strong>PATROL OPERATIONS</strong></div></div>
+              <div className="patrol-command-date"><span>LOCAL TIME · MELBOURNE</span><strong>{localNow.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'Australia/Melbourne'})}</strong><small>{localNow.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',timeZone:'Australia/Melbourne'})}</small></div>
+            </div>
+            <div className="patrol-command-bottom">
+              <div className="patrol-schedule-block"><span className="patrol-kicker">SEASONAL PATROL SCHEDULE</span><strong>{patrolHoursFor(melbourneDateKey())}</strong><small>{melbourneDateKey() >= '2026-11-14' && melbourneDateKey() <= '2026-12-24' ? 'Pre-peak period' : melbourneDateKey() >= '2026-12-25' && melbourneDateKey() <= '2027-02-21' ? 'Peak period' : melbourneDateKey() >= '2027-02-22' && melbourneDateKey() <= '2027-04-11' ? 'Post-peak period' : 'Outside the configured patrol season'}</small></div>
+              <div className="patrol-command-note"><ShieldAlert size={19}/><span>Check the club roster, beach flags and local conditions for the actual patrol status. This dashboard displays scheduled hours only.</span></div>
+            </div>
+          </section>
+          <div className="patrol-quick-actions">
+            <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
+            <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
+            <button onClick={()=>setSection('Water quality')}><Droplets size={17}/><span>Water quality</span><ArrowUpRight size={14}/></button>
+            <button onClick={()=>setSection('Patrol signage')}><ClipboardList size={17}/><span>Patrol signage</span><ArrowUpRight size={14}/></button>
+          </div>
           <section className="section-head"><div><h2>Conditions snapshot</h2><p>{live ? `Latest model data · ${live.stationName}` : "Modelled conditions appear when the weather service is available"}</p></div><div className="section-actions"><a className="outline-button" href="https://www.bom.gov.au/catalogue/data-feeds.shtml" target="_blank" rel="noreferrer">BOM data services <ExternalLink size={13}/></a><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></div></section>
           <div className="metrics-grid">
             <Metric icon={<Cloud size={19}/>} label="AIR TEMPERATURE" value={formatReading(live?.temperatureC)} unit="°C" note={live ? `Model time ${formatUpdatedAt(live.observedAt)}` : "Awaiting weather model data"} tone="blue"/>
