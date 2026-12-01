@@ -1,78 +1,66 @@
-# BOM observation integration
+# Weather data integration
 
 ## Endpoint
 
 `GET /api/weather/summary`
 
-Implemented as a Cloudflare Pages Function at `functions/api/weather/summary.ts`.
+The Cloudflare Worker routes this endpoint to `functions/api/weather/summary.ts`. The same handler can also run as a Cloudflare Pages Function.
 
 ## Source
 
-The endpoint retrieves the Bureau of Meteorology's Victorian station JSON product for **Moorabbin Airport**, station 086077:
+The endpoint requests current weather-model output from Open-Meteo:
 
-- [Official station observations](https://www.bom.gov.au/products/IDV60901/IDV60901.94870.shtml)
-- [Official JSON product](https://www.bom.gov.au/fwo/IDV60901/IDV60901.94870.json)
+- [Open-Meteo API documentation](https://open-meteo.com/en/docs)
+- [Open-Meteo terms](https://open-meteo.com/en/terms)
+- [Open-Meteo data licence](https://open-meteo.com/en/license)
 
-Moorabbin Airport is a nearby inland station, not an Elwood Beach sensor. The dashboard must make that clear. Automated observations are not normally quality controlled.
+Reference point: latitude -37.88, longitude 144.98, near Elwood Beach, Victoria.
 
-## Normalised response
+The response is **modelled weather for a grid point**, not a direct observation from an Elwood weather station. Do not label it as a measured beach observation. Actual beach conditions can differ.
 
-```json
-{
-  "location": "Elwood, Victoria",
-  "stationName": "Moorabbin Airport (nearby inland station)",
-  "observedAt": "2026-12-01T02:30:00.000Z",
-  "temperatureC": 21.1,
-  "apparentTemperatureC": 18.8,
-  "windSpeedKmh": 9,
-  "windGustKmh": 17,
-  "windDirection": "S",
-  "rainfallSince9amMm": 0,
-  "humidityPercent": 46,
-  "pressureHpa": 1018.5,
-  "forecastSummary": null,
-  "forecastUpdatedAt": null,
-  "sourceName": "Bureau of Meteorology",
-  "sourceUrl": "https://www.bom.gov.au/products/IDV60901/IDV60901.94870.shtml",
-  "qualityNote": "Automatic station observations are not normally quality controlled. Moorabbin Airport is inland and does not measure conditions at Elwood Beach."
-}
-```
+## Data fields
 
-The sample values above illustrate the response shape only; they are not a current observation. The actual endpoint uses the latest record and preserves its UTC observation time.
+The endpoint returns:
+- Model timestamp in UTC
+- Air temperature and apparent temperature
+- Wind speed, gust and compass direction
+- Precipitation for the current model hour
+- Relative humidity and surface pressure
+- Provider name, source link and a quality note
 
-Important: BOM's `rain_trace` is **rain since 9 am**, not a rolling 24-hour rainfall total. Do not label it as 24-hour rainfall.
+Precipitation is **not** rainfall since 9 am and is **not** a rolling 24-hour total.
 
-## Club access protection
+## Licence and use
 
-The function requires a Cloudflare Access JWT in `Cf-Access-Jwt-Assertion` and validates:
-- RS256 signature using Cloudflare Access public keys
-- issuer
-- audience tag
-- expiry and not-before claims
+The Open-Meteo free API is for non-commercial use. API data is licensed under CC BY 4.0, which permits sharing and adaptation with appropriate attribution. The app links to Open-Meteo beside the weather data.
 
-Required Pages environment variables:
-- `CF_ACCESS_TEAM_DOMAIN`: team domain, e.g. `your-team.cloudflareaccess.com` (domain only)
-- `CF_ACCESS_AUD`: the Access application's audience tag
+This integration is intended for non-commercial community / club use without advertisements or subscriptions. If the app becomes commercial, carries advertising or paid access, or is used for promotional activity, stop using the free API until an appropriate commercial plan or permission is in place. Re-check the provider's current terms before changing the app's use.
 
-A Cloudflare Access application must protect the **entire site hostname**, with an allow policy limited to authorised club members. The API JWT check is an additional server-side safeguard. Do not use a public site or expose raw observation responses outside the club.
+The free API requires no API key or credit card, subject to its usage limits.
 
 ## Freshness and failure handling
 
-- Rejects observations older than 75 minutes or more than five minutes in the future.
-- Returns HTTP 503 for unavailable, malformed or stale upstream data.
-- Returns HTTP 401 when the club Access JWT is absent or invalid.
+- Rejects model timestamps more than 30 minutes in the future or more than 180 minutes old.
+- Returns HTTP 503 when the provider is unavailable, data is malformed or the model timestamp is stale.
+- Caches upstream data for 10 minutes to reduce requests.
 - Does not fabricate or reuse stale readings.
-- Sends private, no-store responses.
 
-## Licensing
+## Cloudflare configuration
 
-BOM's anonymous FTP terms state that users may use the data within their organisation, but may not supply it to any other person or use it commercially. This deployment is therefore intended for authorised club members only. If the app is later opened to the public or shared with external parties, stop redistributing this feed and obtain the appropriate BOM permission or registered-user arrangement first.
+No Cloudflare Access application, Access JWT, team domain, audience tag, API key or secret is required for this integration.
+
+The Worker serves the static application and routes `/api/weather/summary` to the server-side handler. The endpoint exposes only the weather summary required by the dashboard.
+
+## BOM restrictions
+
+Do not proxy or republish BOM anonymous-feed data through a public endpoint. BOM's anonymous FTP terms allow use within an organisation but prohibit supplying the material to other people or commercial use unless the appropriate registered-user or licensing arrangement applies.
 
 Official references:
-- [BOM Anonymous FTP Service user guide](https://www.bom.gov.au/catalogue/Bureau_of_Meteorology_Anonymous_FTP_Service_user_guide.pdf)
-- [BOM data access and licence conditions](https://www.bom.gov.au/metadata/catalogue/license.shtml)
-- [BOM weather data services](https://www.bom.gov.au/catalogue/data-feeds.shtml)
+- [BOM anonymous FTP products and copyright terms](https://www.bom.gov.au/catalogue/anon-ftp.shtml)
+- [BOM copyright](https://www.bom.gov.au/copyright)
 
-## Not yet connected
+BOM forecasts, warnings and radar may be integrated later only after confirming the appropriate permissions and distribution model.
 
-The endpoint currently supplies observations only. Forecasts, rainfall totals beyond since-9am, radar, warnings, EPA water quality and beach-condition feeds remain separate future integrations.
+## Safety
+
+Weather-model estimates are not a beach safety assessment. Always check official BOM warnings, EPA Victoria water-quality advice, BeachSafe / Life Saving Victoria information, club procedures and lifeguard instructions. The app must never independently declare a beach safe for swimming.
