@@ -23,12 +23,31 @@ export type WeatherResult =
 
 const SUMMARY_ENDPOINT = '/api/weather/summary'
 
+function isNullableNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string'
+}
+
 function isWeatherSummary(value: unknown): value is WeatherSummary {
   if (!value || typeof value !== 'object') return false
   const item = value as Record<string, unknown>
   return typeof item.location === 'string'
     && typeof item.stationName === 'string'
     && typeof item.observedAt === 'string'
+    && !Number.isNaN(new Date(item.observedAt).getTime())
+    && isNullableNumber(item.temperatureC)
+    && isNullableNumber(item.apparentTemperatureC)
+    && isNullableNumber(item.windSpeedKmh)
+    && isNullableNumber(item.windGustKmh)
+    && isNullableString(item.windDirection)
+    && isNullableNumber(item.rainfall24hMm)
+    && isNullableNumber(item.humidityPercent)
+    && isNullableNumber(item.pressureHpa)
+    && isNullableString(item.forecastSummary)
+    && isNullableString(item.forecastUpdatedAt)
     && typeof item.sourceName === 'string'
     && typeof item.sourceUrl === 'string'
 }
