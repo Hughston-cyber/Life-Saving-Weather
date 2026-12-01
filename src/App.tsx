@@ -13,7 +13,7 @@ const nav: {label: Section; icon: typeof Cloud}[] = [
 function App() {
   const [section, setSection] = useState<Section>('Overview')
   const [localNow, setLocalNow] = useState(() => new Date())
-  useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 60000); return () => window.clearInterval(timer) }, [])
+  useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 1000); return () => window.clearInterval(timer) }, [])
   const [mobileNav, setMobileNav] = useState(false)
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState(false)
@@ -166,7 +166,7 @@ function App() {
               <div className="patrol-command-note"><ShieldAlert size={19}/><span>Check the club roster, beach flags and local conditions for the actual patrol status. This dashboard displays scheduled hours only.</span></div>
             </div>
           </section>
-          <PatrolRoster />
+          <PatrolRoster now={localNow} />
           <div className="patrol-quick-actions">
             <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
@@ -226,26 +226,46 @@ const patrolEntries: PatrolEntry[] = [
   { date: '2027-04-10', team: 1 }, { date: '2027-04-11', team: 5 },
   { date: '2027-04-25', team: 4, publicHoliday: true },
 ]
-function PatrolRoster() {
-  const today = melbourneDateKey()
+function PatrolRoster({ now }: { now: Date }) {
+  const today = melbourneDateKey(now)
   const nextPatrol = patrolEntries.find(entry => entry.date >= today)
   const months = ['November 2026', 'December 2026', 'January 2027', 'February 2027', 'March 2027', 'April 2027']
   return <section className="panel patrol-roster-panel">
     <div className="panel-heading"><div><span className="patrol-kicker">2026–27 PATROL SEASON</span><h3>Patrol roster</h3><p>Team allocation calendar · Elwood Beach</p></div><CalendarDays size={20}/></div>
-    {nextPatrol ? <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>{new Date(nextPatrol.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'Australia/Melbourne'})}</strong></div><b>TEAM {nextPatrol.team}</b>{nextPatrol.publicHoliday && <i>PUBLIC HOLIDAY</i>}</div> : <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>No remaining dates in this season</strong></div></div>}
+    {nextPatrol ? <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>{new Date(nextPatrol.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'Australia/Melbourne'})}</strong></div><b>TEAM {nextPatrol.team}</b>{nextPatrol.publicHoliday && <i>PUBLIC HOLIDAY</i>}<small className="next-patrol-countdown">{patrolCountdown(nextPatrol.date, now)}</small></div> : <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>No remaining dates in this season</strong></div></div>}
     <div className="roster-legend"><span><i className="roster-team-dot"/> Team allocation</span><span><i className="roster-holiday-dot"/> Public holiday</span></div>
     <div className="roster-month-grid">{months.map(month => {
       const monthKey = month === 'November 2026' ? '2026-11' : month === 'December 2026' ? '2026-12' : month === 'January 2027' ? '2027-01' : month === 'February 2027' ? '2027-02' : month === 'March 2027' ? '2027-03' : '2027-04'
       const entries = patrolEntries.filter(entry => entry.date.startsWith(monthKey))
-      return <div className="roster-month" key={month}><h4>{month}</h4><div className="roster-date-list">{entries.map(entry => <div className={entry.publicHoliday ? 'roster-date public-holiday' : 'roster-date'} key={entry.date}><span>{new Date(entry.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'Australia/Melbourne'})}</span><strong>Team {entry.team}</strong>{entry.publicHoliday && <i>Public holiday</i>}</div>)}</div></div>
+      return <div className="roster-month" key={month}><h4>{month}</h4><div className="roster-date-list">{entries.map(entry => <div className={entry.publicHoliday ? 'roster-date public-holiday' : 'roster-date'} key={entry.date}><span>{new Date(entry.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'Australia/Melbourne'})}</span><strong>Team {entry.team}</strong><small className="roster-countdown">{patrolCountdown(entry.date, now)}</small>{entry.publicHoliday && <i>Public holiday</i>}</div>)}</div></div>
     })}</div>
     <div className="roster-privacy-note"><ShieldAlert size={15}/><span>Public dashboard schedule only. Individual patroller names, qualifications and contact details are not displayed.</span></div>
   </section>
 }
 
 
-function melbourneDateKey(): string {
-  const parts = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+function patrolCountdown(date: string, now: Date): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const localNoonAsUtc = Date.UTC(year, month - 1, day, 12, 0, 0)
+  const offsetLabel = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'shortOffset' }).formatToParts(new Date(localNoonAsUtc)).find(part => part.type === 'timeZoneName')?.value ?? 'GMT+11'
+  const offsetMatch = offsetLabel.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/)
+  const offsetMinutes = offsetMatch ? (offsetMatch[1] === '-' ? -1 : 1) * (Number(offsetMatch[2]) * 60 + Number(offsetMatch[3] ?? 0)) : 660
+  const patrolStart = localNoonAsUtc - offsetMinutes * 60_000
+  const difference = patrolStart - now.getTime()
+  const today = melbourneDateKey(now)
+  if (date < today) return 'COMPLETED'
+  if (date === today && difference <= 0) return 'PATROL TODAY'
+  const seconds = Math.max(0, Math.floor(difference / 1000))
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainingSeconds = seconds % 60
+  const clock = [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':')
+  return days > 0 ? days + 'd · ' + clock : 'TODAY · ' + clock
+}
+
+function melbourneDateKey(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
   const get = (type: string) => parts.find(part => part.type === type)?.value ?? ''
   return get('year') + '-' + get('month') + '-' + get('day')
 }
