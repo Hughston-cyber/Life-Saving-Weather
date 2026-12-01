@@ -7,13 +7,14 @@ export type WeatherSummary = {
   windSpeedKmh: number | null
   windGustKmh: number | null
   windDirection: string | null
-  rainfall24hMm: number | null
+  rainfallSince9amMm: number | null
   humidityPercent: number | null
   pressureHpa: number | null
   forecastSummary: string | null
   forecastUpdatedAt: string | null
   sourceName: string
   sourceUrl: string
+  qualityNote: string
 }
 
 export type WeatherResult =
@@ -43,13 +44,14 @@ function isWeatherSummary(value: unknown): value is WeatherSummary {
     && isNullableNumber(item.windSpeedKmh)
     && isNullableNumber(item.windGustKmh)
     && isNullableString(item.windDirection)
-    && isNullableNumber(item.rainfall24hMm)
+    && isNullableNumber(item.rainfallSince9amMm)
     && isNullableNumber(item.humidityPercent)
     && isNullableNumber(item.pressureHpa)
     && isNullableString(item.forecastSummary)
     && isNullableString(item.forecastUpdatedAt)
     && typeof item.sourceName === 'string'
     && typeof item.sourceUrl === 'string'
+    && typeof item.qualityNote === 'string'
 }
 
 export async function loadWeatherSummary(): Promise<WeatherResult> {
