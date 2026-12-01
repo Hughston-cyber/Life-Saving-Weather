@@ -159,3 +159,32 @@ export function weatherCodeLabel(code: number | null): string {
   if ([95,96,99].includes(code)) return 'Thunderstorms'
   return 'Variable conditions'
 }
+
+
+export type WeatherWarning = { title: string; link: string; issuedAt: string | null }
+export type WarningsResult =
+  | { status: 'connected'; warnings: WeatherWarning[]; feedUpdatedAt: string; advisory: string; sourceName: string; sourceUrl: string }
+  | { status: 'unavailable'; message: string }
+
+export async function loadVictorianWarnings(): Promise<WarningsResult> {
+  try {
+    const response = await fetch('/api/warnings/victoria', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    if (!response.ok) return { status: 'unavailable', message: `BOM warnings service returned HTTP ${response.status}.` }
+    const value: unknown = await response.json()
+    if (!value || typeof value !== 'object') return { status: 'unavailable', message: 'Warnings data had an unexpected format.' }
+    const data = value as Record<string, unknown>
+    if (!Array.isArray(data.warnings) || typeof data.feedUpdatedAt !== 'string' || typeof data.advisory !== 'string' || typeof data.sourceName !== 'string' || typeof data.sourceUrl !== 'string') {
+      return { status: 'unavailable', message: 'Warnings data had an unexpected format.' }
+    }
+    const warnings = data.warnings.filter((item): item is WeatherWarning => {
+      if (!item || typeof item !== 'object') return false
+      const warning = item as Record<string, unknown>
+      return typeof warning.title === 'string' && typeof warning.link === 'string'
+        && /^https:\/\/www\.bom\.gov\.au\//i.test(warning.link)
+        && (warning.issuedAt === null || typeof warning.issuedAt === 'string')
+    })
+    return { status: 'connected', warnings, feedUpdatedAt: data.feedUpdatedAt, advisory: data.advisory, sourceName: data.sourceName, sourceUrl: data.sourceUrl }
+  } catch {
+    return { status: 'unavailable', message: 'Could not connect to the Victorian warnings feed.' }
+  }
+}
