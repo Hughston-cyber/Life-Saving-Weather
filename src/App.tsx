@@ -166,6 +166,7 @@ function App() {
               <div className="patrol-command-note"><ShieldAlert size={19}/><span>Check the club roster, beach flags and local conditions for the actual patrol status. This dashboard displays scheduled hours only.</span></div>
             </div>
           </section>
+          <PatrolRoster />
           <div className="patrol-quick-actions">
             <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
@@ -191,6 +192,55 @@ function App() {
       </div>
     </main>
   </div>
+}
+
+
+
+type PatrolEntry = { date: string; team: number; publicHoliday?: boolean }
+const patrolEntries: PatrolEntry[] = [
+  { date: '2026-11-14', team: 1 }, { date: '2026-11-15', team: 2 },
+  { date: '2026-11-21', team: 3 }, { date: '2026-11-22', team: 4 },
+  { date: '2026-11-28', team: 1 }, { date: '2026-11-29', team: 5 },
+  { date: '2026-12-05', team: 3 }, { date: '2026-12-06', team: 2 },
+  { date: '2026-12-12', team: 5 }, { date: '2026-12-13', team: 4 },
+  { date: '2026-12-19', team: 1 }, { date: '2026-12-20', team: 2 },
+  { date: '2026-12-26', team: 3 }, { date: '2026-12-27', team: 4 },
+  { date: '2026-12-28', team: 5, publicHoliday: true },
+  { date: '2027-01-01', team: 1, publicHoliday: true }, { date: '2027-01-02', team: 3 },
+  { date: '2027-01-03', team: 2 }, { date: '2027-01-09', team: 4 },
+  { date: '2027-01-10', team: 5 }, { date: '2027-01-16', team: 1 },
+  { date: '2027-01-17', team: 2 }, { date: '2027-01-23', team: 3 },
+  { date: '2027-01-24', team: 4 }, { date: '2027-01-26', team: 5, publicHoliday: true },
+  { date: '2027-01-30', team: 1 }, { date: '2027-01-31', team: 2 },
+  { date: '2027-02-06', team: 3 }, { date: '2027-02-07', team: 5 },
+  { date: '2027-02-13', team: 1 }, { date: '2027-02-14', team: 4 },
+  { date: '2027-02-20', team: 3 }, { date: '2027-02-21', team: 2 },
+  { date: '2027-02-27', team: 5 }, { date: '2027-02-28', team: 4 },
+  { date: '2027-03-06', team: 1 }, { date: '2027-03-07', team: 3 },
+  { date: '2027-03-08', team: 2, publicHoliday: true }, { date: '2027-03-13', team: 5 },
+  { date: '2027-03-14', team: 4 }, { date: '2027-03-20', team: 1 },
+  { date: '2027-03-21', team: 5 }, { date: '2027-03-26', team: 3, publicHoliday: true },
+  { date: '2027-03-27', team: 4 }, { date: '2027-03-28', team: 1 },
+  { date: '2027-03-29', team: 2, publicHoliday: true },
+  { date: '2027-04-03', team: 3 }, { date: '2027-04-04', team: 2 },
+  { date: '2027-04-10', team: 1 }, { date: '2027-04-11', team: 5 },
+  { date: '2027-04-25', team: 4, publicHoliday: true },
+]
+function PatrolRoster() {
+  const today = melbourneDateKey()
+  const nextPatrol = patrolEntries.find(entry => entry.date >= today)
+  const months = ['November 2026', 'December 2026', 'January 2027', 'February 2027', 'March 2027', 'April 2027']
+  return <section className="panel patrol-roster-panel">
+    <div className="panel-heading"><div><span className="patrol-kicker">2026–27 PATROL SEASON</span><h3>Patrol roster</h3><p>Team allocation calendar · Elwood Beach</p></div><CalendarDays size={20}/></div>
+    {nextPatrol ? <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>{new Date(nextPatrol.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'Australia/Melbourne'})}</strong></div><b>TEAM {nextPatrol.team}</b>{nextPatrol.publicHoliday && <i>PUBLIC HOLIDAY</i>}</div> : <div className="next-patrol-banner"><div><span>NEXT SCHEDULED PATROL</span><strong>No remaining dates in this season</strong></div></div>}
+    <div className="roster-legend"><span><i className="roster-team-dot"/> Team allocation</span><span><i className="roster-holiday-dot"/> Public holiday</span></div>
+    <div className="roster-month-grid">{months.map(month => {
+      const monthKey = month === 'November 2026' ? '2026-11' : month === 'December 2026' ? '2026-12' : month === 'January 2027' ? '2027-01' : month === 'February 2027' ? '2027-02' : month === 'March 2027' ? '2027-03' : '2027-04'
+      const entries = patrolEntries.filter(entry => entry.date.startsWith(monthKey))
+      return <div className="roster-month" key={month}><h4>{month}</h4><div className="roster-date-list">{entries.map(entry => <div className={entry.publicHoliday ? 'roster-date public-holiday' : 'roster-date'} key={entry.date}><span>{new Date(entry.date + 'T12:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'Australia/Melbourne'})}</span><strong>Team {entry.team}</strong>{entry.publicHoliday && <i>Public holiday</i>}</div>)}</div></div>
+    })}</div>
+    <div className="roster-privacy-note"><ShieldAlert size={15}/><span>Public dashboard schedule only. Individual patroller names, qualifications and contact details are not displayed.</span></div>
+  </section>
 }
 
 
