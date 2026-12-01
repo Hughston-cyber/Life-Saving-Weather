@@ -7,7 +7,7 @@ export type WeatherSummary = {
   windSpeedKmh: number | null
   windGustKmh: number | null
   windDirection: string | null
-  rainfallSince9amMm: number | null
+  precipitationMm: number | null
   humidityPercent: number | null
   pressureHpa: number | null
   forecastSummary: string | null
@@ -44,7 +44,7 @@ function isWeatherSummary(value: unknown): value is WeatherSummary {
     && isNullableNumber(item.windSpeedKmh)
     && isNullableNumber(item.windGustKmh)
     && isNullableString(item.windDirection)
-    && isNullableNumber(item.rainfallSince9amMm)
+    && isNullableNumber(item.precipitationMm)
     && isNullableNumber(item.humidityPercent)
     && isNullableNumber(item.pressureHpa)
     && isNullableString(item.forecastSummary)
@@ -64,7 +64,7 @@ export async function loadWeatherSummary(): Promise<WeatherResult> {
     if (response.status === 404 || response.status === 501) {
       return {
         status: 'not-configured',
-        message: 'The secure weather service has not been configured yet.',
+        message: 'The weather service has not been deployed yet.',
       }
     }
 
@@ -87,7 +87,7 @@ export async function loadWeatherSummary(): Promise<WeatherResult> {
   } catch {
     return {
       status: 'not-configured',
-      message: 'No weather service is connected. Displaying no readings rather than estimated values.',
+      message: 'No weather service is connected. Displaying no readings rather than guessed values.',
     }
   }
 }
