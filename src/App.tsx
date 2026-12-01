@@ -97,6 +97,7 @@ function RadarViewer() {
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<number | null>(null)
+  const [mapReady, setMapReady] = useState(false)
 
   const refreshRadar = useCallback(async () => {
     setLoading(true)
@@ -125,18 +126,47 @@ function RadarViewer() {
   }, [refreshRadar])
 
   useEffect(() => {
-    if (!mapElement.current || !window.L || mapInstance.current) return
-    const L = window.L
-    const map = L.map(mapElement.current, { scrollWheelZoom: true }).setView([-37.88, 144.98], 8)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
-    }).addTo(map)
-    mapInstance.current = map
+    let cancelled = false
+    let map: any = null
+
+    const initialiseMap = async () => {
+      if (!mapElement.current) return
+      if (!window.L) {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector<HTMLScriptElement>('script[data-leaflet-loader]')
+          const script = existing ?? document.createElement('script')
+          const timeout = window.setTimeout(() => reject(new Error('Map library timed out')), 12000)
+          script.addEventListener('load', () => { window.clearTimeout(timeout); resolve() }, { once: true })
+          script.addEventListener('error', () => { window.clearTimeout(timeout); reject(new Error('Map library failed to load')) }, { once: true })
+          if (!existing) {
+            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+            script.async = true
+            script.dataset.leafletLoader = 'true'
+            document.head.appendChild(script)
+          }
+        })
+      }
+      if (cancelled || !mapElement.current || !window.L) return
+      const L = window.L
+      map = L.map(mapElement.current, { scrollWheelZoom: true }).setView([-37.88, 144.98], 8)
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
+      }).addTo(map)
+      mapInstance.current = map
+      setMapReady(true)
+    }
+
+    void initialiseMap().catch(() => {
+      if (!cancelled) setError('The interactive map could not load. Check your connection and refresh the radar.')
+    })
+
     return () => {
-      map.remove()
+      cancelled = true
+      if (map) map.remove()
       mapInstance.current = null
       radarLayer.current = null
+      setMapReady(false)
     }
   }, [])
 
@@ -144,7 +174,7 @@ function RadarViewer() {
     const map = mapInstance.current
     const L = window.L
     const frame = frames[selected]
-    if (!map || !L || !frame || !host) return
+    if (!mapReady || !map || !L || !frame || !host) return
     if (radarLayer.current) map.removeLayer(radarLayer.current)
     radarLayer.current = L.tileLayer(`${host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
       opacity: 0.78,
@@ -152,7 +182,7 @@ function RadarViewer() {
       maxZoom: 12,
       attribution: 'Radar data &copy; <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>'
     }).addTo(map)
-  }, [frames, host, selected])
+  }, [frames, host, selected, mapReady])
 
   useEffect(() => {
     if (!playing || frames.length < 2) return
