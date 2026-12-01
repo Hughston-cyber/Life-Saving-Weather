@@ -8,6 +8,7 @@ interface OpenMeteoCurrent {
   wind_direction_10m?: unknown
   relative_humidity_2m?: unknown
   surface_pressure?: unknown
+  uv_index?: unknown
 }
 
 interface OpenMeteoResponse {
@@ -67,6 +68,7 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
         'wind_direction_10m',
         'wind_gusts_10m',
         'surface_pressure',
+        'uv_index',
       ].join(','),
       timezone: 'GMT',
       forecast_days: '1',
@@ -105,6 +107,7 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
       precipitationMm: numeric(current.precipitation),
       humidityPercent: numeric(current.relative_humidity_2m),
       pressureHpa: numeric(current.surface_pressure),
+      uvIndex: numeric(current.uv_index),
       forecastSummary: null,
       forecastUpdatedAt: null,
       sourceName: 'Open-Meteo',
