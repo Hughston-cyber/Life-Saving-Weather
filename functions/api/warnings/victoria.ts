@@ -26,13 +26,15 @@ export async function onRequest({ request }: Context): Promise<Response> {
     if (!upstream.ok) return json({ error: 'BOM warnings feed is temporarily unavailable.' }, 503)
     const xml = await upstream.text()
     if (!xml.includes('<rss') && !xml.includes('<feed')) return json({ error: 'BOM returned an unexpected warnings format.' }, 503)
-    const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)].map(match => {
-      const item = match[1]
+    const itemBlocks = xml.split(/<item[^>]*>/i).slice(1).map(block => block.split('</item>')[0])
+    const items = itemBlocks.map(item => {
       const title = tag(item, 'title')
       const link = tag(item, 'link')
       const pubDate = tag(item, 'pubDate')
-      if (!title || !/^https?:\\/\\/www\\.bom\\.gov\\.au\\//i.test(link)) return null
-      return { title, link, issuedAt: pubDate && !Number.isNaN(Date.parse(pubDate)) ? new Date(pubDate).toISOString() : null }
+      let parsedLink: URL
+      try { parsedLink = new URL(link) } catch { return null }
+      if (!title || parsedLink.protocol !== 'https:' || parsedLink.hostname !== 'www.bom.gov.au') return null
+      return { title, link: parsedLink.toString(), issuedAt: pubDate && !Number.isNaN(Date.parse(pubDate)) ? new Date(pubDate).toISOString() : null }
     }).filter((item): item is WarningItem => item !== null)
     return json({
       sourceName: 'Bureau of Meteorology',
