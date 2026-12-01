@@ -879,3 +879,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .patrol-command-top{flex-direction:column}
  .patrol-command-date{text-align:left}
 }
+
+
+/* Public 2026–27 team patrol roster */
+.patrol-roster-panel{margin:0 0 18px}
+.patrol-roster-panel>.panel-heading{margin-bottom:14px}
+.next-patrol-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;margin-bottom:12px;border:1px solid rgba(255,218,0,.27);border-left:4px solid #d7282f;border-radius:4px;background:linear-gradient(100deg,rgba(215,40,47,.15),rgba(12,32,48,.9))}
+.next-patrol-banner>div{display:flex;flex-direction:column;gap:4px}
+.next-patrol-banner span,.roster-legend{font-size:8px;letter-spacing:1px;color:#a9bac4}
+.next-patrol-banner strong{font-size:13px;color:#fff}
+.next-patrol-banner>b{padding:8px 11px;background:#d7282f;border:1px solid #ffda00;border-radius:3px;color:#fff;font-size:10px;white-space:nowrap}
+.next-patrol-banner>i{font-style:normal;font-size:8px;font-weight:800;letter-spacing:.8px;color:#ffda00}
+.roster-legend{display:flex;gap:17px;margin:0 0 12px;letter-spacing:.3px}
+.roster-legend span{display:flex;align-items:center;gap:6px}
+.roster-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffda00}
+.roster-legend .roster-holiday-dot{background:#d7282f;border:1px solid #ffda00}
+.roster-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.roster-month{min-width:0;padding:12px;border:1px solid var(--v2-line);border-radius:4px;background:rgba(7,21,34,.5)}
+.roster-month h4{margin:0 0 8px;color:#ffda00;font:800 10px Manrope,sans-serif;text-transform:uppercase;letter-spacing:1px}
+.roster-date-list{display:grid;gap:4px}
+.roster-date{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:6px 7px;border-radius:3px;background:#10283a}
+.roster-date>span{font-size:9px;color:#dce6e9}
+.roster-date>strong{font-size:9px;color:#fff;white-space:nowrap}
+.roster-date.public-holiday{border-left:3px solid #d7282f;background:rgba(215,40,47,.13)}
+.roster-date.public-holiday>i{grid-column:1/-1;font-style:normal;font-size:7px;font-weight:800;letter-spacing:.8px;color:#ffda00}
+.roster-privacy-note{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 11px;border:1px solid rgba(255,218,0,.15);border-radius:4px;color:#ffda00;background:rgba(7,21,34,.45)}
+.roster-privacy-note span{font-size:8px;line-height:1.5;color:#a9bac4}
+@media(max-width:900px){.roster-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.roster-month-grid{grid-template-columns:1fr}.next-patrol-banner{flex-wrap:wrap}.next-patrol-banner>div{flex:1 1 100%}.roster-date{padding:8px}}
