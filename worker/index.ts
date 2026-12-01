@@ -1,4 +1,5 @@
 import { onRequest } from '../functions/api/weather/summary'
+import { onRequest as onForecastRequest } from '../functions/api/weather/forecast'
 
 interface Env {
   ASSETS: {
@@ -12,6 +13,9 @@ export default {
 
     if (url.pathname === '/api/weather/summary') {
       return onRequest({ request })
+    }
+    if (url.pathname === '/api/weather/forecast') {
+      return onForecastRequest({ request })
     }
 
     return env.ASSETS.fetch(request)
