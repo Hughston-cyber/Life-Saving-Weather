@@ -10,7 +10,9 @@ interface PagesContext {
 
 type BomObservation = Record<string, unknown>
 
-let cachedKeys: { expiresAt: number; keys: JsonWebKey[] } | null = null
+type AccessJwk = JsonWebKey & { kid?: string }
+
+let cachedKeys: { expiresAt: number; keys: AccessJwk[] } | null = null
 
 function decodeBase64Url(value: string): Uint8Array {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
@@ -22,14 +24,14 @@ function decodeJwtPart(value: string): Record<string, unknown> {
   return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as Record<string, unknown>
 }
 
-async function getAccessKeys(domain: string): Promise<JsonWebKey[]> {
+async function getAccessKeys(domain: string): Promise<AccessJwk[]> {
   if (cachedKeys && cachedKeys.expiresAt > Date.now()) return cachedKeys.keys
   const response = await fetch(`https://${domain}/cdn-cgi/access/certs`, {
     headers: { Accept: 'application/json' },
     cf: { cacheTtl: 300, cacheEverything: true },
   } as RequestInit)
   if (!response.ok) throw new Error('Unable to retrieve Cloudflare Access signing keys.')
-  const payload = await response.json() as { keys?: JsonWebKey[] }
+  const payload = await response.json() as { keys?: AccessJwk[] }
   if (!Array.isArray(payload.keys) || payload.keys.length === 0) throw new Error('Cloudflare Access returned no signing keys.')
   cachedKeys = { keys: payload.keys, expiresAt: Date.now() + 5 * 60 * 1000 }
   return payload.keys
