@@ -33,7 +33,8 @@ export async function onRequest({ request }: Context): Promise<Response> {
       const pubDate = tag(item, 'pubDate')
       let parsedLink: URL
       try { parsedLink = new URL(link) } catch { return null }
-      if (!title || parsedLink.protocol !== 'https:' || parsedLink.hostname !== 'www.bom.gov.au') return null
+      if (!title || !['http:', 'https:'].includes(parsedLink.protocol) || parsedLink.hostname !== 'www.bom.gov.au') return null
+      parsedLink.protocol = 'https:'
       return { title, link: parsedLink.toString(), issuedAt: pubDate && !Number.isNaN(Date.parse(pubDate)) ? new Date(pubDate).toISOString() : null }
     }).filter((item): item is WarningItem => item !== null)
     return json({
