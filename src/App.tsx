@@ -17,7 +17,8 @@ function App() {
   const [asked, setAsked] = useState(false)
   const [search, setSearch] = useState('')
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
-  const [weatherLoading, setWeatherLoading] = useState(false)\n  const [forecast, setForecast] = useState<ForecastResult>({ status: 'unavailable', message: 'Forecast has not loaded yet.' })
+  const [weatherLoading, setWeatherLoading] = useState(false)
+  const [forecast, setForecast] = useState<ForecastResult>({ status: 'unavailable', message: 'Forecast has not loaded yet.' })
   const refreshWeather = useCallback(async () => {
     setWeatherLoading(true)
     const result = await loadWeatherSummary()
