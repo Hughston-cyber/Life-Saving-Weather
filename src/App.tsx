@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
-type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
+type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
 const nav: {label: Section; icon: typeof Cloud}[] = [
   { label: 'Overview', icon: Activity }, { label: 'Weather', icon: Cloud },
   { label: 'Rainfall & radar', icon: CloudRain }, { label: 'Water quality', icon: FlaskConical },
-  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol signage', icon: ClipboardList }, { label: 'Warnings', icon: ShieldAlert },
+  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol roster', icon: CalendarDays }, { label: 'Patrol signage', icon: ClipboardList }, { label: 'Warnings', icon: ShieldAlert },
   { label: 'AI assistant', icon: Bot },
 ]
 
@@ -103,7 +103,7 @@ function App() {
              
             <div className="panel-footer"><span>Source: Environment Protection Authority Victoria</span><a href="https://www.epa.vic.gov.au/how-we-monitor-water-quality" target="_blank" rel="noreferrer">How EPA monitors water <ExternalLink size={12}/></a></div>
           </section>
-        </section> : section === 'Patrol signage' ? <PatrolSignage forecast={forecast}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
+        </section> : section === 'Patrol roster' ? <PatrolRoster now={localNow}/> : section === 'Patrol signage' ? <PatrolSignage forecast={forecast}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
           <section className="panel beach-conditions-hero">
             <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD BEACH · PORT PHILLIP BAY</span><h3>Beach conditions overview</h3><p>Weather model readings alongside official beach information</p></div><Waves size={22}/></div>
             <div className="beach-live-strip"><span className={live ? 'beach-data-dot connected' : 'beach-data-dot'}/><div><strong>{live ? 'WEATHER MODEL CONNECTED' : 'WEATHER DATA UNAVAILABLE'}</strong><small>{live ? `Updated/model time: ${formatUpdatedAt(live.observedAt)} · ${live.sourceName}` : 'Current wind and weather readings are not available.'}</small></div></div>
@@ -166,7 +166,6 @@ function App() {
               <div className="patrol-command-note"><ShieldAlert size={19}/><span>Check the club roster, beach flags and local conditions for the actual patrol status. This dashboard displays scheduled hours only.</span></div>
             </div>
           </section>
-          <PatrolRoster now={localNow} />
           <div className="patrol-quick-actions">
             <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
