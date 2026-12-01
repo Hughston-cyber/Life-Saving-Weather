@@ -261,7 +261,7 @@ function patrolCountdown(date: string, now: Date): string {
   const minutes = Math.floor((seconds % 3600) / 60)
   const remainingSeconds = seconds % 60
   const clock = [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':')
-  return days > 0 ? days + 'd · ' + clock : 'TODAY · ' + clock
+  return date === today ? 'TODAY · ' + clock : days > 0 ? days + 'd · ' + clock : 'IN · ' + clock
 }
 
 function melbourneDateKey(now: Date = new Date()): string {
