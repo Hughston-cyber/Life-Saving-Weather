@@ -907,3 +907,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .roster-privacy-note span{font-size:8px;line-height:1.5;color:#a9bac4}
 @media(max-width:900px){.roster-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.roster-month-grid{grid-template-columns:1fr}.next-patrol-banner{flex-wrap:wrap}.next-patrol-banner>div{flex:1 1 100%}.roster-date{padding:8px}}
+
+
+/* Live countdowns for each scheduled patrol */
+.next-patrol-countdown{font-size:10px;font-weight:800;letter-spacing:.5px;color:#ffda00;font-variant-numeric:tabular-nums}
+.roster-countdown{grid-column:1/-1;font-size:8px;font-weight:800;letter-spacing:.35px;color:#ffda00;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.next-patrol-countdown{font-size:9px}.roster-countdown{font-size:8px}}
