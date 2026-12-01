@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, weatherCodeLabel, type WeatherResult, type ForecastResult } from './services/weather'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Warnings' | 'AI assistant'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -19,13 +19,21 @@ function App() {
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
   const [weatherLoading, setWeatherLoading] = useState(false)
   const [forecast, setForecast] = useState<ForecastResult>({ status: 'unavailable', message: 'Forecast has not loaded yet.' })
+  const [warnings, setWarnings] = useState<WarningsResult>({ status: 'unavailable', message: 'Warnings have not loaded yet.' })
+  const [warningsLoading, setWarningsLoading] = useState(false)
   const refreshWeather = useCallback(async () => {
     setWeatherLoading(true)
     const result = await loadWeatherSummary()
     setWeather(result)
     setWeatherLoading(false)
   }, [])
-  useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast) }, [refreshWeather])
+  const refreshWarnings = useCallback(async () => {
+    setWarningsLoading(true)
+    const result = await loadVictorianWarnings()
+    setWarnings(result)
+    setWarningsLoading(false)
+  }, [])
+  useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings() }, [refreshWeather, refreshWarnings])
   const live = weather.status === 'connected' ? weather.data : null
   const title = section === 'Overview' ? 'Coastal overview' : section
 
@@ -58,8 +66,18 @@ function App() {
             <section className="panel beach-panel"><div className="panel-heading"><div><h3>Beach conditions</h3><p>Coastal observations</p></div><Waves size={20}/></div><div className="condition-list"><Condition icon={<Wind/>} label="Wind & gusts" value="Awaiting data"/><Condition icon={<Waves/>} label="Swell & surf" value="Awaiting data"/><Condition icon={<Gauge/>} label="Tide level" value="Awaiting data"/><Condition icon={<ArrowUpRight/>} label="UV index" value="Awaiting data"/></div><div className="panel-footer"><span>BeachSafe / relevant official sources</span><span className="muted-tag">NOT CONNECTED</span></div></section>
           </div>
           <section className="alert-strip"><div className="alert-symbol"><ShieldAlert size={20}/></div><div><strong>Warnings & beach notices</strong><span>Official BOM, VicEmergency and beach notices will be consolidated here.</span></div><button onClick={()=>setSection('Warnings')}>View alerts <ArrowUpRight size={15}/></button></section>
-        </>}
-        <footer className="footer"><span>© 2026 Life Saving Weather</span><span>Built for coastal awareness <b>·</b> Elwood, Victoria</span><span>Prototype v0.1.0</span></footer>
+        </> : section === 'Warnings' ? <section className="panel official-warnings-panel">
+          <div className="panel-heading"><div><h3>Victorian weather warnings</h3><p>Latest available information from the Bureau of Meteorology</p></div><ShieldAlert size={20}/></div>
+          <div className="warning-toolbar"><span className={warnings.status === 'connected' ? 'warning-feed-status connected' : 'warning-feed-status'}>{warnings.status === 'connected' ? 'FEED CONNECTED' : 'FEED UNAVAILABLE'}</span><button className="outline-button" onClick={() => void refreshWarnings()} disabled={warningsLoading}><RefreshCw size={14} className={warningsLoading ? 'spinning' : ''}/>{warningsLoading ? 'Checking' : 'Refresh warnings'}</button></div>
+          {warnings.status === 'connected' ? <><p className="warning-advisory">{warnings.advisory}</p>{warnings.warnings.length ? <div className="warning-list">{warnings.warnings.map((warning, index) => <article className="warning-item" key={warning.link + index}><div><strong>{warning.title}</strong><small>{warning.issuedAt ? 'Issued/updated ' + formatUpdatedAt(warning.issuedAt) : 'Issue time not supplied in feed'}</small></div><a href={warning.link} target="_blank" rel="noreferrer">Read official warning <ExternalLink size={13}/></a></article>)}</div> : <div className="warnings-empty"><ShieldAlert size={25}/><strong>No warnings are listed in the latest feed.</strong><span>This is not an all-clear. Check the official BOM and VicEmergency pages for the latest situation.</span></div>}<p className="warning-updated">Feed checked: {formatUpdatedAt(warnings.feedUpdatedAt)}</p></> : <div className="warnings-empty"><AlertTriangle size={25}/><strong>Warnings feed unavailable</strong><span>{warnings.message}. Use the official links below instead.</span></div>}
+          <div className="official-links"><a href="https://www.bom.gov.au/vic/" target="_blank" rel="noreferrer">BOM Victoria warnings <ExternalLink size={13}/></a><a href="https://emergency.vic.gov.au/respond/" target="_blank" rel="noreferrer">VicEmergency <ExternalLink size={13}/></a></div>
+        </section> : section === 'Rainfall & radar' ? <section className="panel radar-page-panel">
+          <div className="panel-heading"><div><h3>Melbourne rain radar</h3><p>Official Bureau of Meteorology interactive radar and weather map</p></div><CloudRain size={20}/></div>
+          <div className="radar-frame"><iframe title="Bureau of Meteorology interactive rain radar" src="https://www.bom.gov.au/weather-and-climate/rain-radar-and-weather-maps" loading="lazy" referrerPolicy="no-referrer"/></div>
+          <div className="radar-info"><strong>How to select the Melbourne radar</strong><span>In the BOM map, choose <b>Radars</b>, then select <b>Melbourne (Laverton)</b>. The map supports zooming and past rainfall layers.</span><a href="https://www.bom.gov.au/weather-and-climate/rain-radar-and-weather-maps" target="_blank" rel="noreferrer">Open full BOM radar map <ExternalLink size={13}/></a></div>
+          <p className="radar-disclaimer">Radar shows observed precipitation where coverage is available. It is not a beach-safety assessment and may not show all local conditions.</p>
+        </section> : <>
+          <section className="section-head"><span>© 2026 Life Saving Weather</span><span>Built for coastal awareness <b>·</b> Elwood, Victoria</span><span>Prototype v0.1.0</span></footer>
       </div>
     </main>
   </div>
