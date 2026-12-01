@@ -55,7 +55,7 @@ function App() {
           <section className="panel epa-hero">
             <div className="panel-heading"><div><span className="epa-eyebrow">OFFICIAL WATER QUALITY SOURCE</span><h3>EPA Victoria · Beach Report</h3><p>Recreational water quality for Elwood Beach and Port Phillip Bay</p></div><FlaskConical size={22}/></div>
             <div className="epa-status-block"><div className="epa-status-icon"><Droplets size={27}/></div><div><span className="epa-status-label">LIVE EPA FORECAST</span><strong>Check the latest EPA assessment</strong><p>EPA's Beach Report forecast is not currently available through a public developer API, so this dashboard won't display an unverified or outdated rating.</p></div></div>
-            <a className="epa-primary-link" href="https://www.epa.vic.gov.au/check-air-and-water-quality" target="_blank" rel="noreferrer">Open EPA Victoria water quality <ExternalLink size={15}/></a>
+            <a className="epa-primary-link" href="https://www.epa.vic.gov.au/check-air-and-water-quality?lat=-37.857868&lon=144.979478&z=13" target="_blank" rel="noreferrer">Open EPA Victoria water quality <ExternalLink size={15}/></a>
             <div className="epa-meta-grid"><div><span>FORECAST SCHEDULE</span><strong>10:00 am and 3:00 pm</strong><small>EPA says forecasts are issued twice daily.</small></div><div><span>AREA COVERAGE</span><strong>36 Port Phillip Bay beaches</strong><small>Includes Elwood Beach.</small></div></div>
           </section>
           <section className="panel epa-info-panel">
