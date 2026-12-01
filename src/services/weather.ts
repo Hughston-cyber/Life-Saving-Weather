@@ -121,6 +121,7 @@ export type ForecastDay = {
   precipitationProbabilityPercent: number | null
   precipitationMm: number | null
   windMaxKmh: number | null
+  maxUV?: number | null
 }
 export type ForecastResult =
   | { status: 'connected'; days: ForecastDay[]; updatedAt: string; sourceName: string; qualityNote: string }
@@ -140,7 +141,7 @@ export async function loadWeatherForecast(): Promise<ForecastResult> {
       if (!day || typeof day !== 'object') return false
       const d = day as Record<string, unknown>
       return typeof d.date === 'string'
-        && ['weatherCode','maxC','minC','precipitationProbabilityPercent','precipitationMm','windMaxKmh'].every(key => d[key] === null || (typeof d[key] === 'number' && Number.isFinite(d[key])))
+        && ['weatherCode','maxC','minC','precipitationProbabilityPercent','precipitationMm','windMaxKmh'].every(key => d[key] === null || (typeof d[key] === 'number' && Number.isFinite(d[key]))) && (d.maxUV === undefined || d.maxUV === null || (typeof d.maxUV === 'number' && Number.isFinite(d.maxUV))
     })
     if (!days.length) return { status: 'unavailable', message: 'No daily forecast is available.' }
     return { status: 'connected', days, updatedAt: data.updatedAt, sourceName: data.sourceName, qualityNote: data.qualityNote }
