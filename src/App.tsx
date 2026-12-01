@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Warnings' | 'AI assistant'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -52,6 +52,6 @@ function App() {
     </main>
   </div>
 }
-function Metric({icon,label,value,unit,note,tone}:{icon:React.ReactNode;label:string;value:string;unit:string;note:string;tone:string}) {return <div className="metric-card"><div className="metric-top"><span className={'metric-icon '+tone}>{icon}</span><span>{label}</span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-note">{note}</div></div>}
+function Metric({icon,label,value,unit,note,tone}:{icon:ReactNode;label:string;value:string;unit:string;note:string;tone:string}) {return <div className="metric-card"><div className="metric-top"><span className={'metric-icon '+tone}>{icon}</span><span>{label}</span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-note">{note}</div></div>}
 function Condition({icon,label,value}:{icon:React.ReactNode;label:string;value:string}) {return <div className="condition-row"><span className="condition-icon">{icon}</span><span>{label}</span><strong>{value}</strong></div>}
 export default App
