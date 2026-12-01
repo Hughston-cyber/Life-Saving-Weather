@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult } from './services/weather'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Warnings' | 'AI assistant'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -19,6 +19,8 @@ function App() {
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
   const [weatherLoading, setWeatherLoading] = useState(false)
   const [forecast, setForecast] = useState<ForecastResult>({ status: 'unavailable', message: 'Forecast has not loaded yet.' })
+  const [marine, setMarine] = useState<MarineResult>({ status: 'unavailable', message: 'Marine forecast has not loaded yet.' })
+  const [marineLoading, setMarineLoading] = useState(false)
   const [warnings, setWarnings] = useState<WarningsResult>({ status: 'unavailable', message: 'Warnings have not loaded yet.' })
   const [warningsLoading, setWarningsLoading] = useState(false)
   const refreshWeather = useCallback(async () => {
@@ -27,13 +29,14 @@ function App() {
     setWeather(result)
     setWeatherLoading(false)
   }, [])
+  const refreshMarine = useCallback(async () => { setMarineLoading(true); const result = await loadMarineConditions(); setMarine(result); setMarineLoading(false) }, [])
   const refreshWarnings = useCallback(async () => {
     setWarningsLoading(true)
     const result = await loadVictorianWarnings()
     setWarnings(result)
     setWarningsLoading(false)
   }, [])
-  useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings() }, [refreshWeather, refreshWarnings])
+  useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }, [refreshWeather, refreshWarnings, refreshMarine])
   const live = weather.status === 'connected' ? weather.data : null
   const title = section === 'Overview' ? 'Coastal overview' : section
 
@@ -71,6 +74,7 @@ function App() {
             <div className="beach-metrics">
               <div><Wind size={18}/><span>WIND SPEED</span><strong>{live ? `${formatReading(live.windSpeedKmh)} km/h` : '—'}</strong><small>{live?.windDirection ? live.windDirection : 'Direction unavailable'}</small></div>
               <div><Activity size={18}/><span>WIND GUSTS</span><strong>{live ? `${formatReading(live.windGustKmh)} km/h` : '—'}</strong><small>Modelled gust estimate</small></div>
+              <div><Activity size={18}/><span>UV INDEX</span><strong>{live?.uvIndex != null ? formatReading(live.uvIndex, 1) : '—'}</strong><small>Modelled UV index</small></div>
               <div><Cloud size={18}/><span>AIR TEMPERATURE</span><strong>{live ? `${formatReading(live.temperatureC)}°C` : '—'}</strong><small>Modelled air temperature</small></div>
               <div><Droplets size={18}/><span>RAIN · CURRENT HOUR</span><strong>{live ? `${formatReading(live.precipitationMm, 1)} mm` : '—'}</strong><small>Modelled precipitation</small></div>
             </div>
@@ -85,12 +89,18 @@ function App() {
             </section>
             <section className="panel beach-marine-panel">
               <div className="panel-heading"><div><h3>Marine conditions</h3><p>Wave, swell and tide information</p></div><Waves size={20}/></div>
-              <div className="beach-unavailable-list">
-                <div><Waves size={16}/><span>Swell height and direction</span><strong>Not connected</strong></div>
-                <div><Gauge size={16}/><span>Tide height and trend</span><strong>Not connected</strong></div>
-                <div><Activity size={16}/><span>UV index</span><strong>Not connected</strong></div>
-              </div>
-              <p className="beach-small-note">We won't estimate surf, tide or UV values and present them as live observations. These fields can be connected to suitable data sources in a later step.</p>
+              <div className="beach-marine-toolbar"><span className={marine.status === 'connected' ? 'warning-feed-status connected' : 'warning-feed-status'}>{marine.status === 'connected' ? 'MARINE MODEL CONNECTED' : 'MARINE DATA UNAVAILABLE'}</span><button className="outline-button" onClick={() => void refreshMarine()} disabled={marineLoading}><RefreshCw size={13} className={marineLoading ? 'spinning' : ''}/>{marineLoading ? 'Checking' : 'Refresh'}</button></div>
+              {marine.status === 'connected' ? <div className="beach-marine-values">
+                <div><Waves size={16}/><span>Significant wave height</span><strong>{formatReading(marine.data.waveHeightM, 1)} m</strong></div>
+                <div><Compass size={16}/><span>Wave direction</span><strong>{compassFromDegrees(marine.data.waveDirectionDeg)}{marine.data.waveDirectionDeg !== null ? ` · ${Math.round(marine.data.waveDirectionDeg)}°` : ''}</strong></div>
+                <div><Activity size={16}/><span>Wave period</span><strong>{formatReading(marine.data.wavePeriodS, 0)} s</strong></div>
+                <div><Waves size={16}/><span>Swell height</span><strong>{formatReading(marine.data.swellHeightM, 1)} m</strong></div>
+                <div><Compass size={16}/><span>Swell direction</span><strong>{compassFromDegrees(marine.data.swellDirectionDeg)}{marine.data.swellDirectionDeg !== null ? ` · ${Math.round(marine.data.swellDirectionDeg)}°` : ''}</strong></div>
+                <div><Gauge size={16}/><span>Swell period</span><strong>{formatReading(marine.data.swellPeriodS, 0)} s</strong></div>
+                <div><Droplets size={16}/><span>Sea surface temperature</span><strong>{formatReading(marine.data.seaSurfaceTempC, 1)}°C</strong></div>
+                <div><Gauge size={16}/><span>Modelled sea level · MSL</span><strong>{formatReading(marine.data.seaLevelMslM, 2)} m</strong></div>
+              </div> : <div className="beach-marine-error"><AlertTriangle size={17}/><span>{marine.message}. Refresh to try again.</span></div>}
+              <p className="beach-small-note">{marine.status === 'connected' ? `Model time: ${marine.data.modelTime} · ${marine.data.sourceName}. ${marine.data.qualityNote}` : 'Marine forecast data has not loaded. No values are invented.'}</p>
             </section>
           </div>
           <section className="panel beach-hazards-panel">
