@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, Cloud, CloudDrizzle, CloudRain, Compass, Droplets, ExternalLink, FlaskConical, Gauge, MapPin, Menu, MessageCircle, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult } from './services/weather'
 
@@ -57,10 +57,9 @@ function App() {
           {warnings.status === 'connected' ? <><p className="warning-advisory">{warnings.advisory}</p>{warnings.warnings.length ? <div className="warning-list">{warnings.warnings.map((warning, index) => <article className="warning-item" key={warning.link + index}><div><strong>{warning.title}</strong><small>{warning.issuedAt ? 'Issued/updated ' + formatUpdatedAt(warning.issuedAt) : 'Issue time not supplied in feed'}</small></div><a href={warning.link} target="_blank" rel="noreferrer">Read official warning <ExternalLink size={13}/></a></article>)}</div> : <div className="warnings-empty"><ShieldAlert size={25}/><strong>No warnings are listed in the latest feed.</strong><span>This is not an all-clear. Check the official BOM and VicEmergency pages for the latest situation.</span></div>}<p className="warning-updated">Feed checked: {formatUpdatedAt(warnings.feedUpdatedAt)}</p></> : <div className="warnings-empty"><AlertTriangle size={25}/><strong>Warnings feed unavailable</strong><span>{warnings.message}. Use the official links below instead.</span></div>}
           <div className="official-links"><a href="https://www.bom.gov.au/vic/" target="_blank" rel="noreferrer">BOM Victoria warnings <ExternalLink size={13}/></a><a href="https://emergency.vic.gov.au/respond/" target="_blank" rel="noreferrer">VicEmergency <ExternalLink size={13}/></a></div>
         </section> : section === 'Rainfall & radar' ? <section className="panel radar-page-panel">
-          <div className="panel-heading"><div><h3>Melbourne rain radar</h3><p>Official Bureau of Meteorology interactive radar and weather map</p></div><CloudRain size={20}/></div>
-          <div className="radar-open-card"><CloudRain size={38}/><strong>Live Melbourne radar</strong><span>Open the official Bureau of Meteorology radar viewer for the latest rainfall images, zoom and radar loops.</span><a href="https://www.bom.gov.au/products/IDR023.loop.shtml" target="_blank" rel="noreferrer">Open Melbourne radar <ExternalLink size={14}/></a></div>
-          <div className="radar-info"><strong>How to select the Melbourne radar</strong><span>The official radar viewer provides the latest Melbourne radar imagery and loop controls.</span><a href="https://www.bom.gov.au/weather-and-climate/rain-radar-and-weather-maps" target="_blank" rel="noreferrer">Open full BOM radar map <ExternalLink size={13}/></a></div>
-          <p className="radar-disclaimer">Radar shows observed precipitation where coverage is available. It is not a beach-safety assessment and may not show all local conditions.</p>
+          <div className="panel-heading"><div><h3>Elwood rainfall radar</h3><p>Interactive precipitation map centred on Elwood, Victoria</p></div><CloudRain size={20}/></div>
+          <RadarViewer />
+          <p className="radar-disclaimer">Radar shows recent observed precipitation, not a forecast. Coverage and update delays can vary. This display is for general awareness only and is not a beach-safety assessment. Always follow official warnings and patrol instructions.</p>
         </section> : <>
           <section className="section-head"><div><h2>Conditions snapshot</h2><p>{live ? `Latest model data · ${live.stationName}` : "Modelled conditions appear when the weather service is available"}</p></div><div className="section-actions"><a className="outline-button" href="https://www.bom.gov.au/catalogue/data-feeds.shtml" target="_blank" rel="noreferrer">BOM data services <ExternalLink size={13}/></a><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></div></section>
           <div className="metrics-grid">
@@ -82,6 +81,113 @@ function App() {
     </main>
   </div>
 }
+
+type RadarFrame = { time: number; path: string }
+type RadarApiResponse = { host: string; generated: number; radar?: { past?: RadarFrame[] } }
+declare global { interface Window { L?: any } }
+
+function RadarViewer() {
+  const mapElement = useRef<HTMLDivElement | null>(null)
+  const mapInstance = useRef<any>(null)
+  const radarLayer = useRef<any>(null)
+  const [frames, setFrames] = useState<RadarFrame[]>([])
+  const [host, setHost] = useState('')
+  const [selected, setSelected] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [playing, setPlaying] = useState(false)
+  const [error, setError] = useState('')
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
+
+  const refreshRadar = useCallback(async () => {
+    setLoading(true)
+    try {
+      const response = await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' })
+      if (!response.ok) throw new Error('Radar service returned an error')
+      const data: RadarApiResponse = await response.json()
+      const available = data.radar?.past ?? []
+      if (!data.host || available.length === 0) throw new Error('No radar frames are currently available')
+      setHost(data.host)
+      setFrames(available)
+      setSelected(available.length - 1)
+      setUpdatedAt(data.generated * 1000)
+      setError('')
+    } catch {
+      setError('Radar imagery is temporarily unavailable. Please try refreshing in a moment.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshRadar()
+    const timer = window.setInterval(() => void refreshRadar(), 300000)
+    return () => window.clearInterval(timer)
+  }, [refreshRadar])
+
+  useEffect(() => {
+    if (!mapElement.current || !window.L || mapInstance.current) return
+    const L = window.L
+    const map = L.map(mapElement.current, { scrollWheelZoom: true }).setView([-37.88, 144.98], 8)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
+    }).addTo(map)
+    mapInstance.current = map
+    return () => {
+      map.remove()
+      mapInstance.current = null
+      radarLayer.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const map = mapInstance.current
+    const L = window.L
+    const frame = frames[selected]
+    if (!map || !L || !frame || !host) return
+    if (radarLayer.current) map.removeLayer(radarLayer.current)
+    radarLayer.current = L.tileLayer(`${host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+      opacity: 0.78,
+      maxNativeZoom: 7,
+      maxZoom: 12,
+      attribution: 'Radar data &copy; <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>'
+    }).addTo(map)
+  }, [frames, host, selected])
+
+  useEffect(() => {
+    if (!playing || frames.length < 2) return
+    const timer = window.setInterval(() => setSelected(current => (current + 1) % frames.length), 900)
+    return () => window.clearInterval(timer)
+  }, [playing, frames.length])
+
+  const frame = frames[selected]
+  const frameTime = frame ? new Date(frame.time * 1000).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', timeZone: 'Australia/Melbourne' }) : 'Waiting for data'
+
+  return <div className="radar-viewer">
+    <div className="radar-map" ref={mapElement} aria-label="Interactive rainfall radar map centred on Elwood" />
+    <div className="radar-controls">
+      <div className="radar-control-top">
+        <span className={frames.length ? 'radar-feed-status connected' : 'radar-feed-status'}>{loading ? 'UPDATING' : frames.length ? 'RADAR AVAILABLE' : 'NO RADAR DATA'}</span>
+        <button className="outline-button" onClick={() => void refreshRadar()} disabled={loading}><RefreshCw size={13} className={loading ? 'spinning' : ''}/>{loading ? 'Updating' : 'Refresh'}</button>
+      </div>
+      <div className="radar-timeline-label"><span>Past radar</span><strong>{frameTime} Melbourne time</strong></div>
+      <input className="radar-timeline" type="range" min="0" max={Math.max(0, frames.length - 1)} value={selected} disabled={!frames.length} onChange={event => { setPlaying(false); setSelected(Number(event.target.value)) }} aria-label="Radar time" />
+      <div className="radar-playback">
+        <button onClick={() => { setPlaying(false); setSelected(current => Math.max(0, current - 1)) }} disabled={!frames.length || selected === 0}>Previous</button>
+        <button className="radar-play-button" onClick={() => setPlaying(value => !value)} disabled={frames.length < 2}>{playing ? 'Pause' : 'Play loop'}</button>
+        <button onClick={() => { setPlaying(false); setSelected(current => Math.min(frames.length - 1, current + 1)) }} disabled={!frames.length || selected >= frames.length - 1}>Next</button>
+      </div>
+      <div className="radar-meta">
+        <span>{frames.length ? `${frames.length} recent frames · 10-minute intervals` : error || 'Waiting for radar frames'}</span>
+        <span>{updatedAt ? `Feed checked ${new Date(updatedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', timeZone: 'Australia/Melbourne' })}` : ''}</span>
+      </div>
+      {error && <p className="radar-error">{error}</p>}
+      {!window.L && <p className="radar-error">The map library did not load. Check your internet connection and refresh the page.</p>}
+      <div className="radar-attribution">Map © OpenStreetMap contributors · Weather radar by <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a></div>
+    </div>
+  </div>
+}
+
 function Metric({icon,label,value,unit,note,tone}:{icon:ReactNode;label:string;value:string;unit:string;note:string;tone:string}) {return <div className="metric-card"><div className="metric-top"><span className={'metric-icon '+tone}>{icon}</span><span>{label}</span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-note">{note}</div></div>}
 function Condition({icon,label,value}:{icon:ReactNode;label:string;value:string}) {return <div className="condition-row"><span className="condition-icon">{icon}</span><span>{label}</span><strong>{value}</strong></div>}
 export default App
