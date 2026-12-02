@@ -16,7 +16,7 @@ function App() {
   useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 1000); return () => window.clearInterval(timer) }, [])
   const [mobileNav, setMobileNav] = useState(false)
   const [question, setQuestion] = useState('')
-  const [asked, setAsked] = useState(false)
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([{ id: 1, role: 'assistant', text: 'Welcome to Patrol Intelligence. I can summarise the weather, marine model, Victorian warnings and the published patrol roster using the information currently loaded in this dashboard. Choose a suggested question or type your own.' }])
   const [search, setSearch] = useState('')
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
   const [weatherLoading, setWeatherLoading] = useState(false)
@@ -41,6 +41,14 @@ function App() {
   useEffect(() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }, [refreshWeather, refreshWarnings, refreshMarine])
   const live = weather.status === 'connected' ? weather.data : null
   const connectedServices = [weather.status === 'connected', forecast.status === 'connected', marine.status === 'connected', warnings.status === 'connected'].filter(Boolean).length
+  const sendAssistantQuestion = (rawQuestion: string) => {
+    const trimmed = rawQuestion.trim()
+    if (!trimmed) return
+    const reply = buildAssistantReply(trimmed, weather, forecast, marine, warnings, localNow)
+    const id = Date.now()
+    setAssistantMessages(previous => [...previous, { id, role: 'user', text: trimmed }, { id: id + 1, role: 'assistant', text: reply.text, sources: reply.sources }])
+    setQuestion('')
+  }
   const title = section === 'Overview' ? 'Coastal overview' : section === 'Settings' ? 'Settings & data sources' : section
 
   return <div className="app-shell">
@@ -146,7 +154,37 @@ function App() {
               <div className="beach-source-links"><a href="https://lsv.com.au/" target="_blank" rel="noreferrer">Life Saving Victoria <ExternalLink size={12}/></a><a href="https://www.police.vic.gov.au/beach-and-waterways-safety" target="_blank" rel="noreferrer">Victorian beach safety advice <ExternalLink size={12}/></a></div>
             </div>
           </section>
-        </section> : section === 'AI assistant' ? <section className="assistant-panel"><div className="assistant-intro"><div className="assistant-icon"><Bot size={27}/></div><div><span className="eyebrow">COASTAL INTELLIGENCE</span><h2>Ask Life Saving Weather</h2><p>Your coastal conditions assistant. Live data access will be enabled in a later development stage.</p></div></div><div className="chat-placeholder"><div className="bot-message"><Bot size={18}/><p>Hi! I can help explain weather forecasts, rainfall, EPA water quality reports and beach conditions once the official data sources are connected.</p></div>{asked && <><div className="user-message">{question}</div><div className="bot-message"><Bot size={18}/><p>The AI service is not connected yet. This screen is currently a prototype and cannot answer live coastal questions. Check the Weather, Warnings and official source pages for current information.</p></div></>}</div><form className="ask-form" onSubmit={e=>{e.preventDefault();if(question.trim())setAsked(true)}}><input value={question} onChange={e=>{setQuestion(e.target.value);setAsked(false)}} placeholder="Ask about Elwood's coastal conditions..."/><button type="submit"><MessageCircle size={17}/> Send</button></form> </section>: section === 'Warnings' ? <section className="panel official-warnings-panel">
+        </section> : section === 'AI assistant' ? <section className="assistant-panel">
+            <div className="assistant-intro">
+              <div className="assistant-icon"><Bot size={27}/></div>
+              <div className="assistant-title-copy"><span className="eyebrow">ELWOOD BEACH · PATROL INTELLIGENCE</span><h2>Patrol Intelligence Assistant</h2><p>Quick answers and generated briefings from the information currently loaded in Life Saving Weather.</p></div>
+              <span className="assistant-mode">FREE · NO AI API</span>
+            </div>
+            <div className="assistant-data-strip"><span className={weather.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Weather {weather.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={marine.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Marine {marine.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={warnings.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>BOM warnings {warnings.status === 'connected' ? 'connected' : 'unavailable'}</span></div>
+            <div className="assistant-chat-log" aria-live="polite">
+              {assistantMessages.map(message => <article className={message.role === 'user' ? 'assistant-message user' : 'assistant-message bot'} key={message.id}>
+                {message.role === 'assistant' && <Bot size={17}/>}
+                <div className="assistant-message-content"><p>{message.text}</p>{message.sources?.length ? <div className="assistant-message-sources">{message.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.label}<ExternalLink size={11}/></a>)}</div> : null}</div>
+              </article>)}
+            </div>
+            <div className="assistant-suggestions">
+              <span>QUICK QUESTIONS</span>
+              <div>
+                <button type="button" onClick={() => sendAssistantQuestion('Give me a patrol briefing')}>Patrol briefing</button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the weather today?')}>Today's weather</button>
+                <button type="button" onClick={() => sendAssistantQuestion('What are the marine conditions?')}>Marine conditions</button>
+                <button type="button" onClick={() => sendAssistantQuestion('Are there any Victorian warnings?')}>Victorian warnings</button>
+                <button type="button" onClick={() => sendAssistantQuestion('When is the next patrol?')}>Next patrol</button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the EPA water quality status?')}>Water quality</button>
+              </div>
+            </div>
+            <form className="ask-form" onSubmit={event => { event.preventDefault(); sendAssistantQuestion(question) }}>
+              <input value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about Elwood's weather, beach or patrol roster..." aria-label="Ask Patrol Intelligence"/>
+              <button type="submit" disabled={!question.trim()}><MessageCircle size={17}/> Send</button>
+            </form>
+            <div className="assistant-footer-actions"><span>Responses use loaded dashboard data, not a generative AI model.</span><button type="button" onClick={() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }}><RefreshCw size={13}/> Refresh data</button></div>
+            <p className="assistant-operational-note">Information support only. This assistant does not assess whether a beach is safe or replace flags, local observation, patrol procedures or official emergency advice.</p>
+          </section>: section === 'Warnings' ? <section className="panel official-warnings-panel">
           <div className="panel-heading"><div><h3>Victorian weather warnings</h3><p>Latest available information from the Bureau of Meteorology</p></div><ShieldAlert size={20}/></div>
           <div className="warning-toolbar"><span className={warnings.status === 'connected' ? 'warning-feed-status connected' : 'warning-feed-status'}>{warnings.status === 'connected' ? 'FEED CONNECTED' : 'FEED UNAVAILABLE'}</span><button className="outline-button" onClick={() => void refreshWarnings()} disabled={warningsLoading}><RefreshCw size={14} className={warningsLoading ? 'spinning' : ''}/>{warningsLoading ? 'Checking' : 'Refresh warnings'}</button></div>
           {warnings.status === 'connected' ? <><p className="warning-advisory">{warnings.advisory}</p>{warnings.warnings.length ? <div className="warning-list">{warnings.warnings.map((warning, index) => <article className="warning-item" key={warning.link + index}><div><strong>{warning.title}</strong><small>{warning.issuedAt ? 'Issued/updated ' + formatUpdatedAt(warning.issuedAt) : 'Issue time not supplied in feed'}</small></div><a href={warning.link} target="_blank" rel="noreferrer">Read official warning <ExternalLink size={13}/></a></article>)}</div> : <div className="warnings-empty"><ShieldAlert size={25}/><strong>No warnings are listed in the latest feed.</strong><span>This is not an all-clear. Check the official BOM and VicEmergency pages for the latest situation.</span></div>}<p className="warning-updated">Feed checked: {formatUpdatedAt(warnings.feedUpdatedAt)}</p></> : <div className="warnings-empty"><AlertTriangle size={25}/><strong>Warnings feed unavailable</strong><span>{warnings.message}. Use the official links below instead.</span></div>}
@@ -194,6 +232,135 @@ function App() {
 }
 
 
+
+type AssistantSource = { label: string; url: string }
+type AssistantMessage = { id: number; role: 'user' | 'assistant'; text: string; sources?: AssistantSource[] }
+type AssistantReply = { text: string; sources: AssistantSource[] }
+
+function buildAssistantReply(
+  question: string,
+  weather: WeatherResult,
+  forecast: ForecastResult,
+  marine: MarineResult,
+  warnings: WarningsResult,
+  now: Date,
+): AssistantReply {
+  const q = question.toLowerCase()
+  const sources: AssistantSource[] = []
+  const addSource = (label: string, url: string) => { if (!sources.some(source => source.url === url)) sources.push({ label, url }) }
+  const weatherData = weather.status === 'connected' ? weather.data : null
+  const marineData = marine.status === 'connected' ? marine.data : null
+  const forecastToday = forecast.status === 'connected' ? forecast.days[0] : null
+  const nextPatrol = patrolEntries.find(entry => entry.date >= melbourneDateKey(now))
+  const dateLabel = (value: string) => new Date(value + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
+  const value = (number: number | null | undefined, unit = '', digits = 0) => number == null ? 'Unavailable' : formatReading(number, digits) + unit
+  const weatherLines = () => {
+    if (!weatherData) return ['Current weather model data is unavailable. Refresh the dashboard or check the Bureau of Meteorology.']
+    addSource('Open-Meteo weather data', weatherData.sourceUrl)
+    return [
+      'Air temperature: ' + value(weatherData.temperatureC, ' °C'),
+      'Feels like: ' + value(weatherData.apparentTemperatureC, ' °C'),
+      'Wind: ' + value(weatherData.windSpeedKmh, ' km/h') + (weatherData.windDirection ? ' from ' + weatherData.windDirection : ''),
+      'Wind gusts: ' + value(weatherData.windGustKmh, ' km/h'),
+      'UV index: ' + value(weatherData.uvIndex, '', 1),
+      'Precipitation this hour: ' + value(weatherData.precipitationMm, ' mm', 1),
+      'Model time: ' + formatUpdatedAt(weatherData.observedAt),
+    ]
+  }
+  const marineLines = () => {
+    if (!marineData) return ['Marine model data is unavailable. Check BeachSafe and local observations for current beach information.']
+    addSource('Open-Meteo Marine model', marineData.sourceUrl)
+    return [
+      'Significant wave height: ' + value(marineData.waveHeightM, ' m', 2),
+      'Wave direction: ' + (marineData.waveDirectionDeg == null ? 'Unavailable' : compassFromDegrees(marineData.waveDirectionDeg)),
+      'Wave period: ' + value(marineData.wavePeriodS, ' s', 1),
+      'Swell height: ' + value(marineData.swellHeightM, ' m', 2),
+      'Swell direction: ' + (marineData.swellDirectionDeg == null ? 'Unavailable' : compassFromDegrees(marineData.swellDirectionDeg)),
+      'Swell period: ' + value(marineData.swellPeriodS, ' s', 1),
+      'Marine model time: ' + marineData.modelTime,
+      'Sea-level model values are not tide predictions and must not be used for navigation.',
+    ]
+  }
+  const warningLines = () => {
+    addSource('BOM Victoria warnings', 'https://www.bom.gov.au/vic/')
+    addSource('VicEmergency', 'https://emergency.vic.gov.au/respond/')
+    if (warnings.status !== 'connected') return ['The Victorian warnings feed is unavailable. Check BOM and VicEmergency directly.']
+    if (!warnings.warnings.length) return ['No warning items are listed in the latest BOM feed. This is not an all-clear. Check the official warning map and VicEmergency.']
+    return warnings.warnings.slice(0, 8).map(item => {
+      if (item.link) addSource('BOM warning: ' + item.title, item.link)
+      return '• ' + item.title + (item.issuedAt ? ' · ' + formatUpdatedAt(item.issuedAt) : '')
+    })
+  }
+  const rosterLines = () => {
+    addSource('Patrol roster tab', window.location.origin)
+    if (!nextPatrol) return ['There are no remaining patrol dates in the published 2026–27 roster.']
+    return [
+      'Next scheduled patrol: ' + dateLabel(nextPatrol.date),
+      'Allocated team: Team ' + nextPatrol.team,
+      'Countdown: ' + patrolCountdown(nextPatrol.date, now),
+      nextPatrol.publicHoliday ? 'This date is marked as a public holiday.' : 'This date is not marked as a public holiday.',
+      'The public roster contains team allocations only, not individual patroller details.',
+    ]
+  }
+
+  let heading = ''
+  let lines: string[] = []
+  if (q.includes('brief') || q.includes('morning') || q.includes('snapshot') || q.includes('overview')) {
+    heading = 'ELWOOD PATROL BRIEFING'
+    lines = [
+      'Generated ' + now.toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' }) + ' (Melbourne time).',
+      '',
+      'WEATHER',
+      ...weatherLines(),
+      '',
+      'MARINE MODEL',
+      ...marineLines(),
+      '',
+      'VICTORIAN WARNINGS',
+      ...warningLines(),
+      '',
+      'NEXT SCHEDULED PATROL',
+      ...rosterLines(),
+      '',
+      'WATER QUALITY: No live EPA rating is integrated into this dashboard. Check the official EPA Beach Report before relying on a water-quality assessment.',
+    ]
+    addSource('EPA Victoria Beach Report · Elwood', 'https://www.epa.vic.gov.au/check-air-and-water-quality?site=water%7CElwood&tab=map')
+    addSource('Elwood BeachSafe', 'https://beachsafe.org.au/beach/vic/port-phillip/elwood/elwood')
+  } else if (q.includes('warning') || q.includes('bom') || q.includes('emergency')) {
+    heading = 'VICTORIAN WARNINGS'
+    lines = warningLines()
+  } else if (q.includes('roster') || q.includes('next patrol') || q.includes('patrol date') || q.includes('team allocation')) {
+    heading = 'PATROL ROSTER'
+    lines = rosterLines()
+  } else if (q.includes('marine') || q.includes('wave') || q.includes('swell') || q.includes('sea level')) {
+    heading = 'MARINE CONDITIONS'
+    lines = marineLines()
+    lines.push('These are model estimates for a selected sea grid cell, not direct beach measurements.')
+    addSource('Elwood BeachSafe', 'https://beachsafe.org.au/beach/vic/port-phillip/elwood/elwood')
+  } else if (q.includes('water quality') || q.includes('epa') || q.includes('swimming water')) {
+    heading = 'WATER QUALITY'
+    lines = ['A live EPA water-quality rating is not currently connected to Life Saving Weather.', 'Open EPA Victoria’s official Elwood Beach report for the latest Good, Fair or Poor assessment.', 'Do not infer a water-quality rating from rainfall or weather data alone.']
+    addSource('EPA Victoria Beach Report · Elwood', 'https://www.epa.vic.gov.au/check-air-and-water-quality?site=water%7CElwood&tab=map')
+  } else if (q.includes('rain') || q.includes('radar')) {
+    heading = 'RAINFALL & RADAR'
+    lines = weatherData ? ['Modelled precipitation for the current hour: ' + value(weatherData.precipitationMm, ' mm', 1), 'This is not a daily rainfall total. Radar imagery shows recent observed precipitation, not a forecast.'] : ['Current-hour precipitation data is unavailable.', 'Open the radar page for the latest available radar imagery.']
+    addSource('RainViewer radar', 'https://www.rainviewer.com/')
+    addSource('Open-Meteo weather data', 'https://open-meteo.com/')
+  } else if (q.includes('weather') || q.includes('wind') || q.includes('uv') || q.includes('temperature') || q.includes('forecast')) {
+    heading = 'ELWOOD WEATHER'
+    lines = weatherLines()
+    if (forecastToday) {
+      lines.push('', 'TODAY’S FORECAST', 'Conditions: ' + weatherCodeLabel(forecastToday.weatherCode), 'Maximum / minimum: ' + value(forecastToday.maxC, ' °C') + ' / ' + value(forecastToday.minC, ' °C'), 'Rain probability: ' + value(forecastToday.precipitationProbabilityPercent, '%'), 'Maximum wind: ' + value(forecastToday.windMaxKmh, ' km/h'), 'Maximum UV: ' + value(forecastToday.maxUV, '', 1))
+      addSource('Open-Meteo seven-day forecast', 'https://open-meteo.com/')
+    } else lines.push('', 'The seven-day forecast is currently unavailable.')
+  } else {
+    heading = 'WHAT I CAN HELP WITH'
+    lines = ['Try asking me about:', '• Today’s Elwood weather and forecast', '• Wind, UV and rainfall', '• Waves and swell model data', '• Current Victorian BOM warning feed', '• Next patrol date and team allocation', '• EPA water-quality information', '• A combined patrol briefing', '', 'I use fixed rules and the dashboard data. I do not generate open-ended AI answers.']
+  }
+
+  lines.push('', 'Operational note: this is an information summary, not a beach safety assessment. Follow local observation, club procedures, flags and official emergency advice.')
+  return { text: heading + '\n' + lines.join('\n'), sources }
+}
 
 type PatrolEntry = { date: string; team: number; publicHoliday?: boolean }
 const patrolEntries: PatrolEntry[] = [
