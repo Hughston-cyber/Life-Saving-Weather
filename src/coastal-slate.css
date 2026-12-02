@@ -1,0 +1,78 @@
+/* V5 visual redesign: "Coastal Slate". Looks only; no markup or behaviour changes.
+   Loaded after styles.css so it overrides the V1-V4 layers. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{
+  --lsw-bg:#0b1016;--lsw-surface:#121a23;--lsw-surface-raised:#17212d;--lsw-surface-soft:#1d2a38;
+  --lsw-border:rgba(255,255,255,.07);--lsw-border-strong:rgba(255,255,255,.14);
+  --lsw-text:#f1f5f9;--lsw-muted:#9aabbc;--lsw-subtle:#6b7d8f;
+  --lsw-teal:#2dd4bf;--lsw-teal-deep:#0f766e;--lsw-amber:#fbbf24;--lsw-red:#fb7185;
+  --lsw-radius:12px;
+  --v5-grad:linear-gradient(135deg,#2dd4bf,#38bdf8);
+  font-family:'Inter',system-ui,sans-serif;color:var(--lsw-text);background:var(--lsw-bg)}
+body{background:var(--lsw-bg);background-image:radial-gradient(1100px 500px at 85% -10%,rgba(45,212,191,.10),transparent 60%),radial-gradient(800px 400px at -5% 110%,rgba(56,189,248,.07),transparent 60%);background-attachment:fixed}
+h1,h2,h3,.metric-value,.brand strong,.breadcrumb strong{font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-.01em}
+.app-shell,.main-area{background:transparent}
+
+/* Sidebar: floating rail with pill navigation */
+.sidebar{background:#0d141b;border-right:1px solid var(--lsw-border);box-shadow:none}
+.brand strong{color:#fff;letter-spacing:.12em}.brand span{color:var(--lsw-teal)}
+.brand-mark{background:var(--v5-grad);color:#04211e;border-radius:12px;box-shadow:0 6px 18px rgba(45,212,191,.28)}
+.location-switch{background:var(--lsw-surface-raised);border:1px solid var(--lsw-border);border-radius:12px}
+.nav-label{color:var(--lsw-subtle);letter-spacing:.16em}
+.nav-item{border-radius:999px;border:1px solid transparent;color:var(--lsw-muted);background:transparent;transition:background .15s,color .15s,border-color .15s}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.35);color:#7ff0df;box-shadow:none}
+.nav-item.active svg{color:var(--lsw-teal)}
+.nav-dot{background:var(--lsw-red);box-shadow:0 0 0 3px rgba(251,113,133,.2)}
+.status-card{background:var(--lsw-surface-raised);border:1px solid var(--lsw-border);border-radius:12px}
+.version{color:var(--lsw-subtle)}
+
+/* Top bar and page heading */
+.topbar{background:rgba(11,16,22,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--lsw-border)}
+.search-box{background:var(--lsw-surface);border:1px solid var(--lsw-border);border-radius:999px}
+.search-box:focus-within{border-color:var(--lsw-teal)}
+.icon-button{background:var(--lsw-surface);border:1px solid var(--lsw-border);border-radius:50%}
+.avatar{background:var(--v5-grad);color:#04211e;font-weight:700}
+.page-heading h1{font-size:clamp(28px,4vw,40px);font-weight:700;color:#fff}
+.eyebrow{color:var(--lsw-teal);letter-spacing:.18em}
+.live-dot{background:var(--lsw-teal);box-shadow:0 0 0 4px rgba(45,212,191,.2)}
+.heading-date{border-left:2px solid var(--lsw-teal);padding-left:14px;background:none;border-top:0;border-right:0;border-bottom:0;border-radius:0}
+
+/* Cards: flat, soft border, accent edge on top */
+.panel,.metric-card,.patrol-command,.alert-strip,.settings-intro,.assistant-panel,.roster-month{
+  background:linear-gradient(180deg,var(--lsw-surface-raised),var(--lsw-surface));
+  border:1px solid var(--lsw-border);border-radius:var(--lsw-radius);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.panel,.metric-card{position:relative;overflow:hidden}
+.panel::before,.metric-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--v5-grad);opacity:.55}
+.metric-card:hover{border-color:var(--lsw-border-strong);transform:translateY(-2px);transition:transform .15s,border-color .15s}
+.metric-value{font-size:34px;font-weight:700;color:#fff}.metric-value small{color:var(--lsw-muted);font-size:13px;margin-left:4px}
+.metric-icon{border-radius:10px;background:rgba(45,212,191,.12);color:var(--lsw-teal)}
+.metric-top{color:var(--lsw-muted);letter-spacing:.1em}.metric-note{color:var(--lsw-subtle)}
+.panel-heading h3,.section-head h2{color:#fff;font-weight:600}
+.panel-footer{border-top:1px solid var(--lsw-border)}
+
+/* Patrol command header and quick actions */
+.patrol-command{background:linear-gradient(120deg,#0f2a33 0%,#12202c 55%,#1a1a24 100%);border-color:rgba(45,212,191,.25)}
+.patrol-flag-mark{background:var(--lsw-red);color:#fff;border-radius:12px}
+.patrol-quick-actions button{background:var(--lsw-surface);border:1px solid var(--lsw-border);border-radius:999px;color:var(--lsw-text);transition:border-color .15s,background .15s}
+.patrol-quick-actions button:hover{border-color:var(--lsw-teal);background:var(--lsw-surface-raised)}
+
+/* Buttons and banners */
+.outline-button,.refresh-button,.text-action{border-radius:999px;border:1px solid var(--lsw-border-strong);background:transparent;color:var(--lsw-text)}
+.outline-button:hover,.refresh-button:hover{border-color:var(--lsw-teal);color:var(--lsw-teal)}
+.patrol-create-button,.epa-primary-link,.beach-primary-link,.ask-form button{background:var(--v5-grad);color:#04211e;border:0;border-radius:999px;font-weight:700}
+.data-banner{border-radius:12px;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.35);color:#fcd34d}
+.data-banner.connected{background:rgba(45,212,191,.08);border-color:rgba(45,212,191,.35);color:#7ff0df}
+.alert-strip{border-left:3px solid var(--lsw-red)}
+
+/* Forecast, assistant, inputs */
+.forecast-day{border-bottom:1px solid var(--lsw-border);border-radius:0}
+.forecast-temp strong{color:#fff}
+.assistant-message.bot{background:var(--lsw-surface-soft);border:1px solid var(--lsw-border);border-radius:14px 14px 14px 4px}
+.assistant-message.user{background:rgba(45,212,191,.14);border:1px solid rgba(45,212,191,.3);border-radius:14px 14px 4px 14px}
+input,select,textarea{background:var(--lsw-surface)!important;border:1px solid var(--lsw-border-strong)!important;border-radius:10px!important;color:var(--lsw-text)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(45,212,191,.45);outline-offset:1px}
+.footer{color:var(--lsw-subtle);border-top:1px solid var(--lsw-border)}
+a{color:#7ff0df}
+::selection{background:rgba(45,212,191,.35)}
+@media print{.panel::before,.metric-card::before{display:none}}
