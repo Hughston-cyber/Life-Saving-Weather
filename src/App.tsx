@@ -15,8 +15,7 @@ function App() {
   const [localNow, setLocalNow] = useState(() => new Date())
   useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 1000); return () => window.clearInterval(timer) }, [])
   const [mobileNav, setMobileNav] = useState(false)
-  const [question, setQuestion] = useState('')
-  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([{ id: 1, role: 'assistant', text: 'Welcome to Patrol Intelligence. I can summarise the weather, marine model, Victorian warnings and the published patrol roster using the information currently loaded in this dashboard. Choose a suggested question or type your own.' }])
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([{ id: 1, role: 'assistant', text: 'Welcome to Patrol Intelligence. I can summarise the weather, marine model, Victorian warnings and the published patrol roster using the information currently loaded in this dashboard. Select an operations report below to generate a summary.' }])
   const [search, setSearch] = useState('')
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
   const [weatherLoading, setWeatherLoading] = useState(false)
@@ -47,7 +46,6 @@ function App() {
     const reply = buildAssistantReply(trimmed, weather, forecast, marine, warnings, localNow)
     const id = Date.now()
     setAssistantMessages(previous => [...previous, { id, role: 'user', text: trimmed }, { id: id + 1, role: 'assistant', text: reply.text, sources: reply.sources }])
-    setQuestion('')
   }
   const title = section === 'Overview' ? 'Coastal overview' : section === 'Settings' ? 'Settings & data sources' : section
 
@@ -157,7 +155,7 @@ function App() {
         </section> : section === 'AI assistant' ? <section className="assistant-panel">
             <div className="assistant-intro">
               <div className="assistant-icon"><Bot size={27}/></div>
-              <div className="assistant-title-copy"><span className="eyebrow">ELWOOD BEACH · PATROL INTELLIGENCE</span><h2>Patrol Intelligence Assistant</h2><p>Quick answers and generated briefings from the information currently loaded in Life Saving Weather.</p></div>
+              <div className="assistant-title-copy"><span className="eyebrow">ELWOOD BEACH · PATROL INTELLIGENCE</span><h2>Patrol Intelligence Assistant</h2><p>Generate operational reports from the latest information loaded in Life Saving Weather.</p></div>
               <span className="assistant-mode">FREE · NO AI API</span>
             </div>
             <div className="assistant-data-strip"><span className={weather.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Weather {weather.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={marine.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Marine {marine.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={warnings.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>BOM warnings {warnings.status === 'connected' ? 'connected' : 'unavailable'}</span></div>
@@ -167,22 +165,18 @@ function App() {
                 <div className="assistant-message-content"><p>{message.text}</p>{message.sources?.length ? <div className="assistant-message-sources">{message.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.label}<ExternalLink size={11}/></a>)}</div> : null}</div>
               </article>)}
             </div>
-            <div className="assistant-suggestions">
-              <span>QUICK QUESTIONS</span>
-              <div>
-                <button type="button" onClick={() => sendAssistantQuestion('Give me a patrol briefing')}>Patrol briefing</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What is the weather today?')}>Today's weather</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What are the marine conditions?')}>Marine conditions</button>
-                <button type="button" onClick={() => sendAssistantQuestion('Are there any Victorian warnings?')}>Victorian warnings</button>
-                <button type="button" onClick={() => sendAssistantQuestion('When is the next patrol?')}>Next patrol</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What is the EPA water quality status?')}>Water quality</button>
+            <div className="assistant-suggestions assistant-operations">
+              <div className="assistant-operations-heading"><span>OPERATIONS REPORTS</span><small>Select a report to generate from the latest loaded dashboard data.</small></div>
+              <div className="assistant-action-grid">
+                <button type="button" onClick={() => sendAssistantQuestion('Give me a patrol briefing')}><strong><Flag size={16}/> Patrol briefing</strong><small>Combined weather, marine, warnings and next patrol</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the weather today?')}><strong><Cloud size={16}/> Weather report</strong><small>Current readings and today's forecast</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What are the marine conditions?')}><strong><Waves size={16}/> Marine report</strong><small>Wave and swell model information</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('Are there any Victorian warnings?')}><strong><ShieldAlert size={16}/> Warning report</strong><small>Latest available BOM warning feed</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('When is the next patrol?')}><strong><CalendarDays size={16}/> Patrol schedule</strong><small>Next date, team and countdown</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the EPA water quality status?')}><strong><Droplets size={16}/> Water quality</strong><small>EPA source status and official report link</small></button>
               </div>
             </div>
-            <form className="ask-form" onSubmit={event => { event.preventDefault(); sendAssistantQuestion(question) }}>
-              <input value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about Elwood's weather, beach or patrol roster..." aria-label="Ask Patrol Intelligence"/>
-              <button type="submit" disabled={!question.trim()}><MessageCircle size={17}/> Send</button>
-            </form>
-            <div className="assistant-footer-actions"><span>Responses use loaded dashboard data, not a generative AI model.</span><button type="button" onClick={() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }}><RefreshCw size={13}/> Refresh data</button></div>
+            <div className="assistant-footer-actions"><span>Rule-based reports · no AI subscription or API key.</span><button type="button" onClick={() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }}><RefreshCw size={13}/> Refresh all data</button></div>
             <p className="assistant-operational-note">Information support only. This assistant does not assess whether a beach is safe or replace flags, local observation, patrol procedures or official emergency advice.</p>
           </section>: section === 'Warnings' ? <section className="panel official-warnings-panel">
           <div className="panel-heading"><div><h3>Victorian weather warnings</h3><p>Latest available information from the Bureau of Meteorology</p></div><ShieldAlert size={20}/></div>
