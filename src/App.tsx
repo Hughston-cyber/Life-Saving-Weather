@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult, loadTidePredictions, type TideResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -437,41 +437,48 @@ function patrolHoursFor(date: string): string {
 }
 function PatrolSignage({ forecast }: { forecast: ForecastResult }) {
   const [date, setDate] = useState(melbourneDateKey())
-  const [highTide, setHighTide] = useState('')
-  const [lowTide, setLowTide] = useState('')
   const [created, setCreated] = useState(false)
+  const [tides, setTides] = useState<TideResult>({ status: 'unavailable', message: 'Tide model has not loaded yet.' })
+  const [tidesLoading, setTidesLoading] = useState(false)
   const day = forecast.status === 'connected' ? forecast.days.find(item => item.date === date) : undefined
+  useEffect(() => {
+    let active = true
+    setTidesLoading(true)
+    void loadTidePredictions(date).then(result => { if (active) { setTides(result); setTidesLoading(false) } })
+    return () => { active = false }
+  }, [date])
   const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
+  const tideText = (items: { time: string; heightM: number }[]) => items.map(item => {
+    const time = new Date(item.time).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Melbourne' })
+    return time + ' · ' + item.heightM.toFixed(2) + ' m'
+  }).join(' / ')
   return <section className="patrol-signage-page">
     <section className="panel patrol-builder">
-      <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD LIFE SAVING CLUB</span><h3>Patrol sign builder</h3><p>Build a daily patrol information sign using the latest available forecast.</p></div><ClipboardList size={22}/></div>
+      <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD LIFE SAVING CLUB</span><h3>Patrol sign builder</h3><p>Build a daily patrol information sign using the latest available forecast and marine model.</p></div><ClipboardList size={22}/></div>
       <div className="patrol-controls">
         <label>Patrol date<input type="date" value={date} onChange={event => { setDate(event.target.value); setCreated(false) }}/></label>
-        <label>High tide<input type="text" value={highTide} onChange={event => { setHighTide(event.target.value); setCreated(false) }} placeholder="e.g. 2:35 pm · 0.82 m"/></label>
-        <label>Low tide<input type="text" value={lowTide} onChange={event => { setLowTide(event.target.value); setCreated(false) }} placeholder="e.g. 8:10 am · 0.24 m"/></label>
       </div>
-      <div className="patrol-tide-source"><Waves size={16}/><div><strong>Tide times</strong><span>Check the Elwood tide table, then enter the high and low tide for the selected date. WillyWeather's API terms exclude mission-critical use, so tide values are entered manually.</span></div><a href="https://tides.willyweather.com.au/vic/melbourne/elwood.html" target="_blank" rel="noreferrer">Open WillyWeather tides <ExternalLink size={13}/></a></div>
+      <div className="patrol-tide-source"><Waves size={16}/><div><strong>{tidesLoading ? 'Loading tide estimates…' : tides.status === 'connected' ? 'Automatic tide estimates loaded' : 'Tide estimates unavailable'}</strong><span>{tides.status === 'connected' ? tides.qualityNote : tidesLoading ? 'Retrieving modelled sea-level data for the selected date.' : tides.message}</span></div><a href="https://www.bom.gov.au/australia/tides/" target="_blank" rel="noreferrer">Check official BOM tides <ExternalLink size={13}/></a></div>
       <div className="patrol-period-note"><CalendarDays size={16}/><span>Patrol hours for this date: <strong>{patrolHoursFor(date)}</strong></span></div>
       <button className="patrol-create-button" onClick={() => setCreated(true)}><ClipboardList size={17}/> Create the sign</button>
-      {created && <p className="patrol-ready-note">Sign generated below. Check the tide entries and forecast values before printing.</p>}
+      {created && <p className="patrol-ready-note">Sign generated below. Review the model estimates and confirm conditions using official information before printing.</p>}
     </section>
     {created && <section className="patrol-sign-preview">
       <div className="patrol-sign-brand"><span>ELWOOD LIFE SAVING CLUB</span><strong>PATROL INFORMATION</strong></div>
       <div className="patrol-sign-date">{dateLabel}</div>
       <div className="patrol-sign-grid">
         <div><span>MAX TEMP</span><strong>{day?.maxC != null ? formatReading(day.maxC) + '°C' : 'Unavailable'}</strong></div>
-        <div><span>UV</span><strong>{day?.maxUV != null ? formatReading(day.maxUV, 0) : 'Unavailable'}</strong></div>
+        <div><span>MAX UV INDEX</span><strong>{day?.maxUV != null ? formatReading(day.maxUV, 1) : 'Unavailable'}</strong></div>
         <div><span>PATROL TIMES</span><strong>{patrolHoursFor(date)}</strong></div>
-        <div><span>HIGH TIDE</span><strong>{highTide.trim() || 'Enter tide time'}</strong></div>
-        <div><span>LOW TIDE</span><strong>{lowTide.trim() || 'Enter tide time'}</strong></div>
+        <div><span>HIGH TIDES · MODEL ESTIMATE</span><strong>{tides.status === 'connected' ? tideText(tides.highTides) : 'Unavailable'}</strong></div>
+        <div><span>LOW TIDES · MODEL ESTIMATE</span><strong>{tides.status === 'connected' ? tideText(tides.lowTides) : 'Unavailable'}</strong></div>
       </div>
-      <div className="patrol-sign-footer"><span>Weather forecast: {forecast.status === 'connected' ? forecast.sourceName + ' · ' + formatUpdatedAt(forecast.updatedAt) : 'Unavailable'}</span><span>Confirm conditions and official advice before patrol.</span></div>
+      <div className="patrol-sign-footer"><span>Weather forecast: {forecast.status === 'connected' ? forecast.sourceName + ' · ' + formatUpdatedAt(forecast.updatedAt) : 'Unavailable'}</span><span>Tide source: {tides.status === 'connected' ? tides.sourceName : 'Unavailable'} · Verify official tide information.</span></div>
+      <p className="patrol-sign-disclaimer">{tides.status === 'connected' ? tides.qualityNote : 'Tide estimates could not be loaded. Check official BOM tide predictions.'} UV is a forecast maximum for the selected date, not a live UV observation.</p>
       <div className="patrol-print-actions"><button className="patrol-create-button" onClick={() => window.print()}><Printer size={16}/> Print sign</button></div>
     </section>}
-     
   </section>
 }
-
 type RadarFrame = { time: number; path: string }
 type RadarApiResponse = { host: string; generated: number; radar?: { past?: RadarFrame[] } }
 declare global { interface Window { L?: any } }
