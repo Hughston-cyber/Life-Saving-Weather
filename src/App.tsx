@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult, loadTidePredictions, type TideResult } from './services/weather'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult,  } from './services/weather'
 
-type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
+type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Warnings' | 'AI assistant' | 'Settings'
 const nav: {label: Section; icon: typeof Cloud}[] = [
   { label: 'Overview', icon: Activity }, { label: 'Weather', icon: Cloud },
   { label: 'Rainfall & radar', icon: CloudRain }, { label: 'Water quality', icon: FlaskConical },
-  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol roster', icon: CalendarDays }, { label: 'Patrol signage', icon: ClipboardList }, { label: 'Warnings', icon: ShieldAlert },
+  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol roster', icon: CalendarDays }, { label: 'Warnings', icon: ShieldAlert },
   { label: 'AI assistant', icon: Bot },
 ]
 
@@ -109,7 +109,7 @@ function App() {
              
             <div className="panel-footer"><span>Source: Environment Protection Authority Victoria</span><a href="https://www.epa.vic.gov.au/how-we-monitor-water-quality" target="_blank" rel="noreferrer">How EPA monitors water <ExternalLink size={12}/></a></div>
           </section>
-        </section> : section === 'Patrol roster' ? <PatrolRoster now={localNow}/> : section === 'Patrol signage' ? <PatrolSignage forecast={forecast}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
+        </section> : section === 'Patrol roster' ? <PatrolRoster now={localNow}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
           <section className="panel beach-conditions-hero">
             <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD BEACH · PORT PHILLIP BAY</span><h3>Beach conditions overview</h3><p>Weather model readings alongside official beach information</p></div><Waves size={22}/></div>
             <div className="beach-live-strip"><span className={live ? 'beach-data-dot connected' : 'beach-data-dot'}/><div><strong>{live ? 'WEATHER MODEL CONNECTED' : 'WEATHER DATA UNAVAILABLE'}</strong><small>{live ? `Updated/model time: ${formatUpdatedAt(live.observedAt)} · ${live.sourceName}` : 'Current wind and weather readings are not available.'}</small></div></div>
@@ -428,56 +428,6 @@ function melbourneDateKey(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
   const get = (type: string) => parts.find(part => part.type === type)?.value ?? ''
   return get('year') + '-' + get('month') + '-' + get('day')
-}
-function patrolHoursFor(date: string): string {
-  if (date >= '2026-11-14' && date <= '2026-12-24') return '12:00 pm – 5:00 pm'
-  if (date >= '2026-12-25' && date <= '2027-02-21') return '12:00 pm – 6:00 pm'
-  if (date >= '2027-02-22' && date <= '2027-04-11') return '12:00 pm – 5:00 pm'
-  return 'No scheduled patrol period'
-}
-function PatrolSignage({ forecast }: { forecast: ForecastResult }) {
-  const [date, setDate] = useState(melbourneDateKey())
-  const [created, setCreated] = useState(false)
-  const [tides, setTides] = useState<TideResult>({ status: 'unavailable', message: 'Tide model has not loaded yet.' })
-  const [tidesLoading, setTidesLoading] = useState(false)
-  const day = forecast.status === 'connected' ? forecast.days.find(item => item.date === date) : undefined
-  useEffect(() => {
-    let active = true
-    setTidesLoading(true)
-    void loadTidePredictions(date).then(result => { if (active) { setTides(result); setTidesLoading(false) } })
-    return () => { active = false }
-  }, [date])
-  const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
-  const tideText = (items: { time: string; heightM: number }[]) => items.map(item => {
-    const time = new Date(item.time).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Melbourne' })
-    return time + ' · ' + item.heightM.toFixed(2) + ' m'
-  }).join(' / ')
-  return <section className="patrol-signage-page">
-    <section className="panel patrol-builder">
-      <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD LIFE SAVING CLUB</span><h3>Patrol sign builder</h3><p>Build a daily patrol information sign using the latest available forecast and marine model.</p></div><ClipboardList size={22}/></div>
-      <div className="patrol-controls">
-        <label>Patrol date<input type="date" value={date} onChange={event => { setDate(event.target.value); setCreated(false) }}/></label>
-      </div>
-      <div className="patrol-tide-source"><Waves size={16}/><div><strong>{tidesLoading ? 'Loading tide estimates…' : tides.status === 'connected' ? 'Automatic tide estimates loaded' : 'Tide estimates unavailable'}</strong><span>{tides.status === 'connected' ? tides.qualityNote : tidesLoading ? 'Retrieving modelled sea-level data for the selected date.' : tides.message}</span></div><a href="https://www.bom.gov.au/australia/tides/" target="_blank" rel="noreferrer">Check official BOM tides <ExternalLink size={13}/></a></div>
-      <div className="patrol-period-note"><CalendarDays size={16}/><span>Patrol hours for this date: <strong>{patrolHoursFor(date)}</strong></span></div>
-      <button className="patrol-create-button" onClick={() => setCreated(true)}><ClipboardList size={17}/> Create the sign</button>
-      {created && <p className="patrol-ready-note">Sign generated below. Review the model estimates and confirm conditions using official information before printing.</p>}
-    </section>
-    {created && <section className="patrol-sign-preview">
-      <div className="patrol-sign-brand"><span>ELWOOD LIFE SAVING CLUB</span><strong>PATROL INFORMATION</strong></div>
-      <div className="patrol-sign-date">{dateLabel}</div>
-      <div className="patrol-sign-grid">
-        <div><span>MAX TEMP</span><strong>{day?.maxC != null ? formatReading(day.maxC) + '°C' : 'Unavailable'}</strong></div>
-        <div><span>MAX UV INDEX</span><strong>{day?.maxUV != null ? formatReading(day.maxUV, 1) : 'Unavailable'}</strong></div>
-        <div><span>PATROL TIMES</span><strong>{patrolHoursFor(date)}</strong></div>
-        <div><span>HIGH TIDES · MODEL ESTIMATE</span><strong>{tides.status === 'connected' ? tideText(tides.highTides) : 'Unavailable'}</strong></div>
-        <div><span>LOW TIDES · MODEL ESTIMATE</span><strong>{tides.status === 'connected' ? tideText(tides.lowTides) : 'Unavailable'}</strong></div>
-      </div>
-      <div className="patrol-sign-footer"><span>Weather forecast: {forecast.status === 'connected' ? forecast.sourceName + ' · ' + formatUpdatedAt(forecast.updatedAt) : 'Unavailable'}</span><span>Tide source: {tides.status === 'connected' ? tides.sourceName : 'Unavailable'} · Verify official tide information.</span></div>
-      <p className="patrol-sign-disclaimer">{tides.status === 'connected' ? tides.qualityNote : 'Tide estimates could not be loaded. Check official BOM tide predictions.'} UV is a forecast maximum for the selected date, not a live UV observation.</p>
-      <div className="patrol-print-actions"><button className="patrol-create-button" onClick={() => window.print()}><Printer size={16}/> Print sign</button></div>
-    </section>}
-  </section>
 }
 type RadarFrame = { time: number; path: string }
 type RadarApiResponse = { host: string; generated: number; radar?: { past?: RadarFrame[] } }
