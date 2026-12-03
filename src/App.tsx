@@ -51,11 +51,11 @@ function App() {
 
   return <div className="app-shell">
     <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><div className="brand-mark"><Waves size={23}/></div><div><strong>LIFE SAVING</strong><span>WEATHER</span></div><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close menu"><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><Waves size={23}/></div><div><strong>ELWOOD LIFE SAVING</strong><span>WEATHER</span></div><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close menu"><X size={18}/></button></div>
       <div className="location-switch"><MapPin size={15}/><div><small>MONITORING AREA</small><strong>Elwood, Victoria</strong></div><span className="chevron">⌄</span></div>
-      <div className="nav-label">WORKSPACE</div>
+      <div className="nav-label">CLUB & BEACH</div>
       <nav>{nav.map(item => { const Icon = item.icon; return <button key={item.label} className={section === item.label ? 'nav-item active' : 'nav-item'} onClick={() => {setSection(item.label);setMobileNav(false)}}><Icon size={18}/><span>{item.label}</span>{item.label === 'Warnings' && <i className="nav-dot"/>}</button> })}</nav>
-      <div className="sidebar-bottom"><div className="status-card"><span className={connectedServices === 4 ? "status-pulse" : "status-pulse status-pulse-warning"}/><div><strong>Data services</strong><small>{connectedServices} of 4 connected</small></div></div><button className={section === 'Settings' ? 'nav-item settings active' : 'nav-item settings'} onClick={() => {setSection('Settings');setMobileNav(false)}}><Settings size={18}/>Settings</button><div className="version">LIFE SAVING WEATHER <span>V1 · REDESIGN PREVIEW</span></div></div>
+      <div className="sidebar-bottom"><div className="status-card"><span className={connectedServices === 4 ? "status-pulse" : "status-pulse status-pulse-warning"}/><div><strong>Data services</strong><small>{connectedServices} of 4 connected</small></div></div><button className={section === 'Settings' ? 'nav-item settings active' : 'nav-item settings'} onClick={() => {setSection('Settings');setMobileNav(false)}}><Settings size={18}/>Settings</button><div className="version">ELWOOD LSC <span>WEATHER & PATROL</span></div></div>
     </aside>
     {mobileNav && <button className="scrim" onClick={() => setMobileNav(false)} aria-label="Close navigation"/>}
     <main className="main-area">
