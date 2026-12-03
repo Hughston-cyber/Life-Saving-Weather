@@ -235,35 +235,3 @@ export function compassFromDegrees(degrees: number | null): string {
   return directions[Math.round(degrees / 22.5) % 16]
 }
 
-
-export type TideExtreme = { time: string; heightM: number }
-export type TideResult =
-  | { status: 'connected'; date: string; highTides: TideExtreme[]; lowTides: TideExtreme[]; sourceName: string; sourceUrl: string; qualityNote: string }
-  | { status: 'unavailable'; message: string }
-
-export async function loadTidePredictions(date: string): Promise<TideResult> {
-  try {
-    const response = await fetch('/api/marine/tides?date=' + encodeURIComponent(date), {
-      headers: { Accept: 'application/json' }, cache: 'no-store'
-    })
-    const value: unknown = await response.json()
-    if (!response.ok || !value || typeof value !== 'object') {
-      const message = value && typeof value === 'object' && typeof (value as Record<string, unknown>).error === 'string'
-        ? (value as Record<string, unknown>).error as string
-        : `Tide service returned HTTP ${response.status}.`
-      return { status: 'unavailable', message }
-    }
-    const data = value as Record<string, unknown>
-    const validExtremes = (items: unknown): items is TideExtreme[] => Array.isArray(items) && items.every(item =>
-      !!item && typeof item === 'object' && typeof (item as Record<string, unknown>).time === 'string'
-      && typeof (item as Record<string, unknown>).heightM === 'number' && Number.isFinite((item as Record<string, unknown>).heightM)
-    )
-    if (typeof data.date !== 'string' || !validExtremes(data.highTides) || !validExtremes(data.lowTides)
-      || typeof data.sourceName !== 'string' || typeof data.sourceUrl !== 'string' || typeof data.qualityNote !== 'string') {
-      return { status: 'unavailable', message: 'Tide service returned an unexpected data format.' }
-    }
-    return { status: 'connected', date: data.date, highTides: data.highTides, lowTides: data.lowTides, sourceName: data.sourceName, sourceUrl: data.sourceUrl, qualityNote: data.qualityNote }
-  } catch {
-    return { status: 'unavailable', message: 'Could not connect to the tide model.' }
-  }
-}
