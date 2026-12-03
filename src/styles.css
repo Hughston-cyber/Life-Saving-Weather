@@ -943,3 +943,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .assistant-footer-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid #624d2d;border-radius:6px;background:#2b261b;color:#ffda00;padding:7px 9px;font-size:10px;cursor:pointer}
 .assistant-operational-note{margin:12px 0 0;color:#8399a7;font-size:9px;line-height:1.6}
 @media(max-width:700px){.assistant-intro{flex-wrap:wrap}.assistant-mode{margin-left:67px}.assistant-chat-log{padding:11px;max-height:460px}.assistant-message{max-width:96%}.assistant-footer-actions{align-items:flex-start;flex-direction:column}}
+
+
+/* Operations-first Patrol Intelligence report selector */
+.assistant-operations{margin-top:20px}
+.assistant-operations-heading{display:flex;flex-direction:column;gap:5px}
+.assistant-operations-heading>span{font-size:9px;font-weight:900;letter-spacing:.13em;color:#ffda00}
+.assistant-operations-heading>small{font-size:10px;color:#91a7b6;line-height:1.5}
+.assistant-action-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important}
+.assistant-action-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;min-height:76px;padding:12px 13px;border:1px solid #344b5a;background:#102737;color:#f4f7f8;border-radius:8px;cursor:pointer}
+.assistant-action-grid button:hover{border-color:#ffda00;background:#1c3038}
+.assistant-action-grid button strong{display:flex;align-items:center;gap:8px;font-size:11px;color:#ffda00}
+.assistant-action-grid button small{font-size:9px;line-height:1.5;color:#a8bbc7;font-weight:500}
+@media(max-width:560px){.assistant-action-grid{grid-template-columns:1fr}}

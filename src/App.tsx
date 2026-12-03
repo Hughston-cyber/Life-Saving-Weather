@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, MessageCircle, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
-type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Patrol signage' | 'Warnings' | 'AI assistant' | 'Settings'
+type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Warnings' | 'AI assistant' | 'Settings'
 const nav: {label: Section; icon: typeof Cloud}[] = [
   { label: 'Overview', icon: Activity }, { label: 'Weather', icon: Cloud },
   { label: 'Rainfall & radar', icon: CloudRain }, { label: 'Water quality', icon: FlaskConical },
-  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol roster', icon: CalendarDays }, { label: 'Patrol signage', icon: ClipboardList }, { label: 'Warnings', icon: ShieldAlert },
+  { label: 'Beach conditions', icon: Waves }, { label: 'Patrol roster', icon: CalendarDays }, { label: 'Warnings', icon: ShieldAlert },
   { label: 'AI assistant', icon: Bot },
 ]
 
@@ -15,8 +15,7 @@ function App() {
   const [localNow, setLocalNow] = useState(() => new Date())
   useEffect(() => { const timer = window.setInterval(() => setLocalNow(new Date()), 1000); return () => window.clearInterval(timer) }, [])
   const [mobileNav, setMobileNav] = useState(false)
-  const [question, setQuestion] = useState('')
-  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([{ id: 1, role: 'assistant', text: 'Welcome to Patrol Intelligence. I can summarise the weather, marine model, Victorian warnings and the published patrol roster using the information currently loaded in this dashboard. Choose a suggested question or type your own.' }])
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([{ id: 1, role: 'assistant', text: 'Welcome to Patrol Intelligence. I can summarise the weather, marine model, Victorian warnings and the published patrol roster using the information currently loaded in this dashboard. Select an operations report below to generate a summary.' }])
   const [search, setSearch] = useState('')
   const [weather, setWeather] = useState<WeatherResult>({ status: 'not-configured', message: 'Weather service has not been configured.' })
   const [weatherLoading, setWeatherLoading] = useState(false)
@@ -47,7 +46,6 @@ function App() {
     const reply = buildAssistantReply(trimmed, weather, forecast, marine, warnings, localNow)
     const id = Date.now()
     setAssistantMessages(previous => [...previous, { id, role: 'user', text: trimmed }, { id: id + 1, role: 'assistant', text: reply.text, sources: reply.sources }])
-    setQuestion('')
   }
   const title = section === 'Overview' ? 'Coastal overview' : section === 'Settings' ? 'Settings & data sources' : section
 
@@ -111,7 +109,7 @@ function App() {
              
             <div className="panel-footer"><span>Source: Environment Protection Authority Victoria</span><a href="https://www.epa.vic.gov.au/how-we-monitor-water-quality" target="_blank" rel="noreferrer">How EPA monitors water <ExternalLink size={12}/></a></div>
           </section>
-        </section> : section === 'Patrol roster' ? <PatrolRoster now={localNow}/> : section === 'Patrol signage' ? <PatrolSignage forecast={forecast}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
+        </section> : section === 'Patrol roster' ? <PatrolRoster now={localNow}/> : section === 'Beach conditions' ? <section className="beach-conditions-page">
           <section className="panel beach-conditions-hero">
             <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD BEACH · PORT PHILLIP BAY</span><h3>Beach conditions overview</h3><p>Weather model readings alongside official beach information</p></div><Waves size={22}/></div>
             <div className="beach-live-strip"><span className={live ? 'beach-data-dot connected' : 'beach-data-dot'}/><div><strong>{live ? 'WEATHER MODEL CONNECTED' : 'WEATHER DATA UNAVAILABLE'}</strong><small>{live ? `Updated/model time: ${formatUpdatedAt(live.observedAt)} · ${live.sourceName}` : 'Current wind and weather readings are not available.'}</small></div></div>
@@ -157,7 +155,7 @@ function App() {
         </section> : section === 'AI assistant' ? <section className="assistant-panel">
             <div className="assistant-intro">
               <div className="assistant-icon"><Bot size={27}/></div>
-              <div className="assistant-title-copy"><span className="eyebrow">ELWOOD BEACH · PATROL INTELLIGENCE</span><h2>Patrol Intelligence Assistant</h2><p>Quick answers and generated briefings from the information currently loaded in Life Saving Weather.</p></div>
+              <div className="assistant-title-copy"><span className="eyebrow">ELWOOD BEACH · PATROL INTELLIGENCE</span><h2>Patrol Intelligence Assistant</h2><p>Generate operational reports from the latest information loaded in Life Saving Weather.</p></div>
               <span className="assistant-mode">FREE · NO AI API</span>
             </div>
             <div className="assistant-data-strip"><span className={weather.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Weather {weather.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={marine.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>Marine {marine.status === 'connected' ? 'connected' : 'unavailable'}</span><span className={warnings.status === 'connected' ? 'assistant-data-dot connected' : 'assistant-data-dot'}/><span>BOM warnings {warnings.status === 'connected' ? 'connected' : 'unavailable'}</span></div>
@@ -167,22 +165,18 @@ function App() {
                 <div className="assistant-message-content"><p>{message.text}</p>{message.sources?.length ? <div className="assistant-message-sources">{message.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.label}<ExternalLink size={11}/></a>)}</div> : null}</div>
               </article>)}
             </div>
-            <div className="assistant-suggestions">
-              <span>QUICK QUESTIONS</span>
-              <div>
-                <button type="button" onClick={() => sendAssistantQuestion('Give me a patrol briefing')}>Patrol briefing</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What is the weather today?')}>Today's weather</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What are the marine conditions?')}>Marine conditions</button>
-                <button type="button" onClick={() => sendAssistantQuestion('Are there any Victorian warnings?')}>Victorian warnings</button>
-                <button type="button" onClick={() => sendAssistantQuestion('When is the next patrol?')}>Next patrol</button>
-                <button type="button" onClick={() => sendAssistantQuestion('What is the EPA water quality status?')}>Water quality</button>
+            <div className="assistant-suggestions assistant-operations">
+              <div className="assistant-operations-heading"><span>OPERATIONS REPORTS</span><small>Select a report to generate from the latest loaded dashboard data.</small></div>
+              <div className="assistant-action-grid">
+                <button type="button" onClick={() => sendAssistantQuestion('Give me a patrol briefing')}><strong><Flag size={16}/> Patrol briefing</strong><small>Combined weather, marine, warnings and next patrol</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the weather today?')}><strong><Cloud size={16}/> Weather report</strong><small>Current readings and today's forecast</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What are the marine conditions?')}><strong><Waves size={16}/> Marine report</strong><small>Wave and swell model information</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('Are there any Victorian warnings?')}><strong><ShieldAlert size={16}/> Warning report</strong><small>Latest available BOM warning feed</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('When is the next patrol?')}><strong><CalendarDays size={16}/> Patrol schedule</strong><small>Next date, team and countdown</small></button>
+                <button type="button" onClick={() => sendAssistantQuestion('What is the EPA water quality status?')}><strong><Droplets size={16}/> Water quality</strong><small>EPA source status and official report link</small></button>
               </div>
             </div>
-            <form className="ask-form" onSubmit={event => { event.preventDefault(); sendAssistantQuestion(question) }}>
-              <input value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about Elwood's weather, beach or patrol roster..." aria-label="Ask Patrol Intelligence"/>
-              <button type="submit" disabled={!question.trim()}><MessageCircle size={17}/> Send</button>
-            </form>
-            <div className="assistant-footer-actions"><span>Responses use loaded dashboard data, not a generative AI model.</span><button type="button" onClick={() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }}><RefreshCw size={13}/> Refresh data</button></div>
+            <div className="assistant-footer-actions"><span>Rule-based reports · no AI subscription or API key.</span><button type="button" onClick={() => { void refreshWeather(); void loadWeatherForecast().then(setForecast); void refreshWarnings(); void refreshMarine() }}><RefreshCw size={13}/> Refresh all data</button></div>
             <p className="assistant-operational-note">Information support only. This assistant does not assess whether a beach is safe or replace flags, local observation, patrol procedures or official emergency advice.</p>
           </section>: section === 'Warnings' ? <section className="panel official-warnings-panel">
           <div className="panel-heading"><div><h3>Victorian weather warnings</h3><p>Latest available information from the Bureau of Meteorology</p></div><ShieldAlert size={20}/></div>
@@ -208,7 +202,7 @@ function App() {
             <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Water quality')}><Droplets size={17}/><span>Water quality</span><ArrowUpRight size={14}/></button>
-            <button onClick={()=>setSection('Patrol signage')}><ClipboardList size={17}/><span>Patrol signage</span><ArrowUpRight size={14}/></button>
+
           </div>
           <section className="section-head"><div><h2>Conditions snapshot</h2><p>{live ? `Latest model data · ${live.stationName}` : "Modelled conditions appear when the weather service is available"}</p></div><div className="section-actions"><a className="outline-button" href="https://www.bom.gov.au/catalogue/data-feeds.shtml" target="_blank" rel="noreferrer">BOM data services <ExternalLink size={13}/></a><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></div></section>
           <div className="metrics-grid">
@@ -441,43 +435,6 @@ function patrolHoursFor(date: string): string {
   if (date >= '2027-02-22' && date <= '2027-04-11') return '12:00 pm – 5:00 pm'
   return 'No scheduled patrol period'
 }
-function PatrolSignage({ forecast }: { forecast: ForecastResult }) {
-  const [date, setDate] = useState(melbourneDateKey())
-  const [highTide, setHighTide] = useState('')
-  const [lowTide, setLowTide] = useState('')
-  const [created, setCreated] = useState(false)
-  const day = forecast.status === 'connected' ? forecast.days.find(item => item.date === date) : undefined
-  const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
-  return <section className="patrol-signage-page">
-    <section className="panel patrol-builder">
-      <div className="panel-heading"><div><span className="beach-eyebrow">ELWOOD LIFE SAVING CLUB</span><h3>Patrol sign builder</h3><p>Build a daily patrol information sign using the latest available forecast.</p></div><ClipboardList size={22}/></div>
-      <div className="patrol-controls">
-        <label>Patrol date<input type="date" value={date} onChange={event => { setDate(event.target.value); setCreated(false) }}/></label>
-        <label>High tide<input type="text" value={highTide} onChange={event => { setHighTide(event.target.value); setCreated(false) }} placeholder="e.g. 2:35 pm · 0.82 m"/></label>
-        <label>Low tide<input type="text" value={lowTide} onChange={event => { setLowTide(event.target.value); setCreated(false) }} placeholder="e.g. 8:10 am · 0.24 m"/></label>
-      </div>
-      <div className="patrol-tide-source"><Waves size={16}/><div><strong>Tide times</strong><span>Check the Elwood tide table, then enter the high and low tide for the selected date. WillyWeather's API terms exclude mission-critical use, so tide values are entered manually.</span></div><a href="https://tides.willyweather.com.au/vic/melbourne/elwood.html" target="_blank" rel="noreferrer">Open WillyWeather tides <ExternalLink size={13}/></a></div>
-      <div className="patrol-period-note"><CalendarDays size={16}/><span>Patrol hours for this date: <strong>{patrolHoursFor(date)}</strong></span></div>
-      <button className="patrol-create-button" onClick={() => setCreated(true)}><ClipboardList size={17}/> Create the sign</button>
-      {created && <p className="patrol-ready-note">Sign generated below. Check the tide entries and forecast values before printing.</p>}
-    </section>
-    {created && <section className="patrol-sign-preview">
-      <div className="patrol-sign-brand"><span>ELWOOD LIFE SAVING CLUB</span><strong>PATROL INFORMATION</strong></div>
-      <div className="patrol-sign-date">{dateLabel}</div>
-      <div className="patrol-sign-grid">
-        <div><span>MAX TEMP</span><strong>{day?.maxC != null ? formatReading(day.maxC) + '°C' : 'Unavailable'}</strong></div>
-        <div><span>UV</span><strong>{day?.maxUV != null ? formatReading(day.maxUV, 0) : 'Unavailable'}</strong></div>
-        <div><span>PATROL TIMES</span><strong>{patrolHoursFor(date)}</strong></div>
-        <div><span>HIGH TIDE</span><strong>{highTide.trim() || 'Enter tide time'}</strong></div>
-        <div><span>LOW TIDE</span><strong>{lowTide.trim() || 'Enter tide time'}</strong></div>
-      </div>
-      <div className="patrol-sign-footer"><span>Weather forecast: {forecast.status === 'connected' ? forecast.sourceName + ' · ' + formatUpdatedAt(forecast.updatedAt) : 'Unavailable'}</span><span>Confirm conditions and official advice before patrol.</span></div>
-      <div className="patrol-print-actions"><button className="patrol-create-button" onClick={() => window.print()}><Printer size={16}/> Print sign</button></div>
-    </section>}
-     
-  </section>
-}
-
 type RadarFrame = { time: number; path: string }
 type RadarApiResponse = { host: string; generated: number; radar?: { past?: RadarFrame[] } }
 declare global { interface Window { L?: any } }
