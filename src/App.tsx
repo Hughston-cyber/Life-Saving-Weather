@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, Printer, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
-import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult,  } from './services/weather'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Warnings' | 'AI assistant' | 'Settings'
 const nav: {label: Section; icon: typeof Cloud}[] = [
@@ -202,7 +202,7 @@ function App() {
             <button onClick={()=>setSection('Beach conditions')}><Waves size={17}/><span>Beach conditions</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Warnings')}><ShieldAlert size={17}/><span>Warnings</span><ArrowUpRight size={14}/></button>
             <button onClick={()=>setSection('Water quality')}><Droplets size={17}/><span>Water quality</span><ArrowUpRight size={14}/></button>
-            <button onClick={()=>setSection('Patrol signage')}><ClipboardList size={17}/><span>Patrol signage</span><ArrowUpRight size={14}/></button>
+
           </div>
           <section className="section-head"><div><h2>Conditions snapshot</h2><p>{live ? `Latest model data · ${live.stationName}` : "Modelled conditions appear when the weather service is available"}</p></div><div className="section-actions"><a className="outline-button" href="https://www.bom.gov.au/catalogue/data-feeds.shtml" target="_blank" rel="noreferrer">BOM data services <ExternalLink size={13}/></a><button className="outline-button" onClick={()=>setSection('Weather')}><Compass size={15}/> View conditions</button></div></section>
           <div className="metrics-grid">
