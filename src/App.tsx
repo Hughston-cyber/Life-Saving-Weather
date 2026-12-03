@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, ClipboardList, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, CalendarDays, Cloud, CloudRain, Compass, Droplets, ExternalLink, Flag, FlaskConical, Gauge, MapPin, Menu, RefreshCw, Search, Settings, ShieldAlert, Waves, Wind, X } from 'lucide-react'
 import { formatReading, formatUpdatedAt, loadWeatherSummary, loadWeatherForecast, loadVictorianWarnings, weatherCodeLabel, type WeatherResult, type ForecastResult, type WarningsResult, loadMarineConditions, compassFromDegrees, type MarineResult } from './services/weather'
 
 type Section = 'Overview' | 'Weather' | 'Rainfall & radar' | 'Water quality' | 'Beach conditions' | 'Patrol roster' | 'Warnings' | 'AI assistant' | 'Settings'
@@ -429,6 +429,20 @@ function melbourneDateKey(now: Date = new Date()): string {
   const get = (type: string) => parts.find(part => part.type === type)?.value ?? ''
   return get('year') + '-' + get('month') + '-' + get('day')
 }
+function patrolHoursFor(date: string): string {
+  if (date >= '2026-11-14' && date <= '2026-12-24') return '12:00 pm – 5:00 pm'
+  if (date >= '2026-12-25' && date <= '2027-02-21') return '12:00 pm – 6:00 pm'
+  if (date >= '2027-02-22' && date <= '2027-04-11') return '12:00 pm – 5:00 pm'
+  return 'No scheduled patrol period'
+}
+function PatrolSignage({ forecast }: { forecast: ForecastResult }) {
+  const [date, setDate] = useState(melbourneDateKey())
+  const [highTide, setHighTide] = useState('')
+  const [lowTide, setLowTide] = useState('')
+  const [created, setCreated] = useState(false)
+  const day = forecast.status === 'connected' ? forecast.days.find(item => item.date === date) : undefined
+  const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
+
 type RadarFrame = { time: number; path: string }
 type RadarApiResponse = { host: string; generated: number; radar?: { past?: RadarFrame[] } }
 declare global { interface Window { L?: any } }
