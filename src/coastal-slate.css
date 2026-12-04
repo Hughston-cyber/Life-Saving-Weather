@@ -293,3 +293,134 @@ a:hover { color: #922027; }
 @media print {
   .panel, .metric-card { box-shadow: none; }
 }
+
+
+/* Dark Coastal Slate finish: reduce bright surfaces while retaining Elwood LSC colours. */
+:root {
+  --lsw-bg: #0d1822;
+  --lsw-surface: #172633;
+  --lsw-surface-raised: #1c2d3b;
+  --lsw-surface-soft: #223746;
+  --lsw-border: rgba(202, 220, 231, .10);
+  --lsw-border-strong: rgba(202, 220, 231, .19);
+  --lsw-text: #e8eef2;
+  --lsw-muted: #a8bac6;
+  --lsw-subtle: #8196a4;
+  --lsw-teal: #e13a40;
+  --lsw-teal-deep: #b92730;
+  --lsw-amber: #f2c744;
+  --lsw-red: #e13a40;
+  --lsw-radius: 10px;
+  --v5-grad: linear-gradient(120deg, #d9272e 0%, #ef4a36 100%);
+  color: var(--lsw-text);
+  background: var(--lsw-bg);
+}
+html, body {
+  color: var(--lsw-text);
+  background: #0d1822;
+}
+body {
+  background-image:
+    radial-gradient(900px 420px at 82% -12%, rgba(37, 91, 119, .20), transparent 65%),
+    linear-gradient(180deg, #101f2b 0%, #0d1822 480px);
+}
+.main-area, .content { color: var(--lsw-text); }
+.sidebar {
+  background: #0a1a27;
+  border-right: 1px solid rgba(202,220,231,.09);
+  box-shadow: 3px 0 18px rgba(0,0,0,.16);
+}
+.brand-mark { background: #d9272e; color: #fff; }
+.location-switch, .status-card {
+  background: #142635;
+  border-color: rgba(202,220,231,.12);
+}
+.nav-item { color: #b2c2cc; }
+.nav-item:hover { background: #1b3040; color: #fff; }
+.nav-item.active {
+  background: rgba(217,39,46,.20);
+  border-color: rgba(217,39,46,.38);
+  color: #fff;
+  box-shadow: inset 3px 0 #f2c744;
+}
+.topbar {
+  background: rgba(13,24,34,.94);
+  border-bottom: 1px solid rgba(202,220,231,.10);
+  box-shadow: 0 2px 12px rgba(0,0,0,.12);
+}
+.breadcrumb, .page-heading p, .section-head p,
+.heading-date span, .heading-date small { color: #9aadb9; }
+.breadcrumb strong, .heading-date strong { color: #e8eef2; }
+.search-box, .icon-button, .outline-button, .refresh-button, .text-action {
+  background: #192b39;
+  border-color: rgba(202,220,231,.14);
+  color: #dce6ec;
+}
+.search-box input { color: #e8eef2; }
+.search-box kbd { color: #a2b4c0; border-color: rgba(202,220,231,.16); }
+.page-heading h1, .section-head h2 { color: #f0f4f6; }
+.panel, .metric-card, .settings-intro, .assistant-panel, .roster-month,
+.alert-strip {
+  background: #192a38;
+  border-color: rgba(202,220,231,.11);
+  box-shadow: 0 5px 18px rgba(0,0,0,.16);
+}
+.metric-card { background: #1b2d3b; }
+.metric-card:hover { border-color: rgba(217,39,46,.48); }
+.metric-top, .panel-heading p, .metric-note { color: #9aadb9; }
+.metric-value, .forecast-temp strong, .panel-heading h3 { color: #f0f4f6; }
+.metric-value small { color: #a8bac6; }
+.metric-icon, .metric-icon.blue, .metric-icon.cyan,
+.metric-icon.purple, .metric-icon.teal {
+  background: rgba(217,39,46,.15);
+  color: #ff777b;
+}
+.panel-footer, .forecast-day, .condition-row { border-color: rgba(202,220,231,.10); }
+.patrol-command {
+  background: linear-gradient(115deg, #122c3d 0%, #18394e 75%, #1b4555 100%);
+  border-color: rgba(242,199,68,.20);
+}
+.patrol-quick-actions button {
+  background: #1b2d3b;
+  border-color: rgba(202,220,231,.14);
+  color: #e8eef2;
+}
+.patrol-quick-actions button:hover { background: #243a49; }
+.assistant-message.bot {
+  background: #223746;
+  border-color: rgba(202,220,231,.12);
+  color: #e4edf2;
+}
+.assistant-message.user {
+  background: rgba(217,39,46,.16);
+  border-color: rgba(217,39,46,.32);
+  color: #ffe5e5;
+}
+input, select, textarea {
+  background: #172a38 !important;
+  border-color: rgba(202,220,231,.18) !important;
+  color: #e8eef2 !important;
+}
+input::placeholder, textarea::placeholder { color: #8ea2af; }
+.data-banner {
+  background: rgba(242,199,68,.10);
+  border-color: rgba(242,199,68,.32);
+  color: #f5d978;
+}
+.data-banner strong { color: #ffe69a; }
+.data-banner span { color: #d5c58b; }
+.data-banner.connected {
+  background: rgba(78,171,124,.12);
+  border-color: rgba(78,171,124,.30);
+  color: #9fe0b7;
+}
+.data-banner.connected strong { color: #b8edca; }
+.data-banner.connected span { color: #a2cbb1; }
+.alert-strip { border-left-color: #e13a40; }
+.footer { color: #8196a4; border-color: rgba(202,220,231,.10); }
+a { color: #ff8588; }
+a:hover { color: #ffc1c2; }
+::selection { background: rgba(242,199,68,.35); color: #fff; }
+@media (max-width: 760px) {
+  .topbar { background: rgba(13,24,34,.97); }
+}
